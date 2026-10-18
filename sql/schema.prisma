@@ -1,0 +1,204 @@
+// Prisma schema for SwatantraPost
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Role {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  users User[]
+
+  @@map("roles")
+}
+
+model User {
+  id           String         @id @default(uuid())
+  username     String         @unique
+  email        String         @unique
+  password     String
+  roleId       Int            @default(3) @map("role_id")
+  fullName     String?        @map("full_name")
+  avatar       String?
+  bio          String?        @db.Text
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+  role         Role           @relation(fields: [roleId], references: [id])
+  articles     News[]
+  comments     Comment[]
+  auditLogs    AuditLog[]
+  savedArticles SavedArticle[]
+
+  @@map("users")
+}
+
+model Category {
+  id              Int      @id @default(autoincrement())
+  name            String
+  slug            String   @unique
+  description     String?  @db.Text
+  metaTitle       String?  @map("meta_title")
+  metaDescription String?  @map("meta_description") @db.Text
+  createdAt       DateTime @default(now()) @map("created_at")
+  news            News[]
+
+  @@map("categories")
+}
+
+model News {
+  id            String         @id @default(uuid())
+  title         String
+  slug          String         @unique
+  content       String         @db.LongText
+  excerpt       String?        @db.Text
+  featuredImage String?        @map("featured_image")
+  categoryId    Int?           @map("category_id")
+  authorId      String?        @map("author_id")
+  status        NewsStatus     @default(DRAFT)
+  views         Int            @default(0)
+  isBreaking    Boolean        @default(false) @map("is_breaking")
+  isTrending    Boolean        @default(false) @map("is_trending")
+  isHero        Boolean        @default(false) @map("is_hero")
+  publishedAt   DateTime?      @map("published_at")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  category      Category?      @relation(fields: [categoryId], references: [id])
+  author        User?          @relation(fields: [authorId], references: [id])
+  tags          NewsTag[]
+  comments      Comment[]
+  analytics     Analytics[]
+  savedBy       SavedArticle[]
+
+  @@map("news")
+}
+
+enum NewsStatus {
+  DRAFT      @map("draft")
+  PUBLISHED  @map("published")
+  SCHEDULED  @map("scheduled")
+  ARCHIVED   @map("archived")
+}
+
+model Tag {
+  id    Int       @id @default(autoincrement())
+  name  String    @unique
+  slug  String    @unique
+  news  NewsTag[]
+
+  @@map("tags")
+}
+
+model NewsTag {
+  newsId String @map("news_id")
+  tagId  Int    @map("tag_id")
+  news   News   @relation(fields: [newsId], references: [id])
+  tag    Tag    @relation(fields: [tagId], references: [id])
+
+  @@id([newsId, tagId])
+  @@map("news_tags")
+}
+
+model Comment {
+  id        Int           @id @default(autoincrement())
+  newsId    String        @map("news_id")
+  userId    String?       @map("user_id")
+  guestName String?       @map("guest_name")
+  content   String        @db.Text
+  parentId  Int?          @map("parent_id")
+  status    CommentStatus @default(PENDING)
+  createdAt DateTime      @default(now()) @map("created_at")
+  news      News          @relation(fields: [newsId], references: [id])
+  user      User?         @relation(fields: [userId], references: [id])
+  parent    Comment?      @relation("CommentToComment", fields: [parentId], references: [id])
+  replies   Comment[]     @relation("CommentToComment")
+
+  @@map("comments")
+}
+
+enum CommentStatus {
+  PENDING @map("pending")
+  APPROVED @map("approved")
+  SPAM    @map("spam")
+  DELETED @map("deleted")
+}
+
+model Advertisement {
+  id        Int      @id @default(autoincrement())
+  title     String?
+  position  AdPosition
+  type      AdType
+  content   String?  @db.Text
+  linkUrl   String?  @map("link_url")
+  startDate DateTime? @map("start_date")
+  endDate   DateTime? @map("end_date")
+  isActive  Boolean  @default(true) @map("is_active")
+  views     Int      @default(0)
+  clicks    Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("advertisements")
+}
+
+enum AdPosition {
+  HEADER @map("header")
+  SIDEBAR @map("sidebar")
+  CONTENT @map("content")
+  POPUP @map("popup")
+  FOOTER @map("footer")
+}
+
+enum AdType {
+  IMAGE @map("image")
+  GOOGLE_ADSENSE @map("google_adsense")
+  CUSTOM_HTML @map("custom_html")
+}
+
+model Analytics {
+  id        Int      @id @default(autoincrement())
+  newsId    String?  @map("news_id")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent") @db.Text
+  referer   String?  @db.Text
+  visitedAt DateTime @default(now()) @map("visited_at")
+  news      News?    @relation(fields: [newsId], references: [id])
+
+  @@map("analytics")
+}
+
+model Newsletter {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  isActive     Boolean  @default(true) @map("is_active")
+  subscribedAt DateTime @default(now()) @map("subscribed_at")
+
+  @@map("newsletters")
+}
+
+model AuditLog {
+  id           Int      @id @default(autoincrement())
+  userId       String?  @map("user_id")
+  action       String
+  resourceType String   @map("resource_type")
+  resourceId   String?  @map("resource_id")
+  ipAddress    String?  @map("ip_address")
+  createdAt    DateTime @default(now()) @map("created_at")
+  user         User?    @relation(fields: [userId], references: [id])
+
+  @@map("audit_logs")
+}
+
+model SavedArticle {
+  userId    String   @map("user_id")
+  newsId    String   @map("news_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id])
+  news      News     @relation(fields: [newsId], references: [id])
+
+  @@id([userId, newsId])
+  @@map("saved_articles")
+}

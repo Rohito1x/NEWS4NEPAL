@@ -1,0 +1,18 @@
+# Dependencies
+/node_modules/
+/vendor/
+
+# Privacy & Uploads Protection
+/uploads/resumes/*
+!/uploads/resumes/.htaccess
+
+# Cache & Runtime Data
+/backend/data/weather_*.json
+/backend/data/content.json
+
+# Environment & Logs
+.env
+*.log
+nul
+.DS_Store
+Thumbs.db

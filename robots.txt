@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Allow: /category.php
+Allow: /news-detail.php
+Allow: /author.php
+Allow: /search.php
+Disallow: /admin/
+Disallow: /backend/
+Disallow: /vendor/
+Disallow: /sql/
+Disallow: /assets/
+Disallow: /*?page=*
+
+Sitemap: https://swatantrapost.com/sitemap.php
