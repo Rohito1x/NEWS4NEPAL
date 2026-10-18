@@ -2,23 +2,30 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-require_once __DIR__ . '/includes/Language.php';
+require_once __DIR__ . '/includes/language.php';
 
 $currentLanguage = Language::get();
 require_once __DIR__ . '/backend/config/database.php';
 
 
-$pdo = Database::getConnection();
-
-$adStmt = $pdo->prepare("
-    SELECT * FROM advertisements 
-    WHERE is_active = 1 
-      AND (start_date IS NULL OR start_date <= CURDATE()) 
-      AND (end_date IS NULL OR end_date >= CURDATE()) 
-    ORDER BY id DESC
-");
-$adStmt->execute();
-$activeAds = $adStmt->fetchAll(PDO::FETCH_ASSOC);
+$activeAds = [];
+try {
+    $pdo = Database::getConnection();
+    if ($pdo) {
+        $adStmt = $pdo->prepare("
+            SELECT * FROM advertisements 
+            WHERE is_active = 1 
+              AND (start_date IS NULL OR start_date <= CURDATE()) 
+              AND (end_date IS NULL OR end_date >= CURDATE()) 
+            ORDER BY id DESC
+        ");
+        $adStmt->execute();
+        $activeAds = $adStmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+} catch (\Throwable $e) {
+    error_log('Advertisement / DB query notice: ' . $e->getMessage());
+    $activeAds = [];
+}
 
 function render_ad($ads, $position) {
     if (empty($ads)) return;

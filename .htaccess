@@ -1,0 +1,67 @@
+# ==============================================================================
+# NEWS4NEPAL / SWATANTRAPOST PRODUCTION APACHE CONFIGURATION
+# Optimized for Hostinger & Apache 2.4+
+# ==============================================================================
+
+DirectoryIndex index.php index.html
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Dynamic robots.txt
+    RewriteRule ^robots\.txt$ robots.php [L]
+
+    # Dynamic sitemap.xml
+    RewriteRule ^sitemap\.xml$ sitemap.php [L]
+
+    # Dynamic feed/rss
+    RewriteRule ^rss\.xml$ rss.php [L]
+    RewriteRule ^feed/?$ rss.php [L]
+
+    # Protect sensitive files & folders
+    RewriteRule ^sql/ - [F,L]
+    RewriteRule ^composer\.(json|lock)$ - [F,L]
+    RewriteRule ^package(-lock)?\.json$ - [F,L]
+    RewriteRule ^\.env.*$ - [F,L]
+</IfModule>
+
+# Modern Apache 2.4 file protection
+<FilesMatch "\.(env|sql|md|log|lock|prisma)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Prevent directory indexing
+Options -Indexes
+
+# Security Headers (safely wrapped in mod_headers)
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-XSS-Protection "1; mode=block"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Caching for performance
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 month"
+    ExpiresByType text/javascript "access plus 1 month"
+    ExpiresByType application/javascript "access plus 1 month"
+    ExpiresByType image/jpeg "access plus 6 months"
+    ExpiresByType image/png "access plus 6 months"
+    ExpiresByType image/webp "access plus 6 months"
+    ExpiresByType image/svg+xml "access plus 6 months"
+    ExpiresByType image/x-icon "access plus 1 year"
+</IfModule>
+
+# Compression
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/json
+</IfModule>

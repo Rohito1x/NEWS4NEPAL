@@ -5,15 +5,23 @@ $pageDescription = 'Join News4Nepal. Explore journalism, digital media, engineer
 require_once __DIR__ . '/backend/config/database.php';
 $config = require __DIR__ . '/backend/config/app.php';
 Database::init($config['database']);
-$pdo = Database::getConnection();
+$jobs = [];
+$departments = [];
 
-// Fetch active careers
-$jobsStmt = $pdo->query("SELECT * FROM careers WHERE status = 'active' ORDER BY created_at DESC");
-$jobs = $jobsStmt->fetchAll(PDO::FETCH_ASSOC);
+try {
+    $pdo = Database::getConnection();
+    if ($pdo) {
+        $jobsStmt = $pdo->query("SELECT * FROM careers WHERE status = 'active' ORDER BY created_at DESC");
+        $jobs = $jobsStmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Fetch departments
-$deptStmt = $pdo->query("SELECT DISTINCT department FROM careers WHERE status = 'active' ORDER BY department");
-$departments = $deptStmt->fetchAll(PDO::FETCH_COLUMN);
+        $deptStmt = $pdo->query("SELECT DISTINCT department FROM careers WHERE status = 'active' ORDER BY department");
+        $departments = $deptStmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+} catch (\Throwable $e) {
+    error_log('Careers query notice: ' . $e->getMessage());
+    $jobs = [];
+    $departments = [];
+}
 
 include_once __DIR__ . '/includes/header.php';
 ?>
