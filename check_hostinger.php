@@ -69,6 +69,16 @@ $checks[] = [
     'help' => $envFileExists ? 'Loading credentials from .env.' : 'You can create a .env file or edit backend/config/app.php.'
 ];
 
+// Core System Classes Check
+require_once __DIR__ . '/includes/language.php';
+$langClassOk = class_exists('Language');
+$checks[] = [
+    'title' => 'Core System Classes',
+    'status' => $langClassOk ? 'pass' : 'fail',
+    'value' => $langClassOk ? 'Language class loaded successfully' : 'Class Language missing in includes/language.php',
+    'help' => $langClassOk ? 'Core translation and helper classes are verified.' : 'Verify includes/language.php.'
+];
+
 // 5. Database Connection Test
 $dbHost = $dbCfg['host'] ?? 'localhost';
 $dbName = $dbCfg['name'] ?? 'news4nepal_db';
