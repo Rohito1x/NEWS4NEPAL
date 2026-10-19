@@ -1,6 +1,5 @@
--- SwatantraPost Database Schema
-CREATE DATABASE IF NOT EXISTS news4nepal;
-USE news4nepal;
+-- Database creation is handled by Hostinger or XAMPP.
+-- Run this script inside your selected database (e.g. u413826287_Rohit).
 
 -- Roles Table
 CREATE TABLE roles (

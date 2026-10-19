@@ -1,8 +1,7 @@
 -- SwatantraPost v2 Full Database Schema
 -- Includes: RBAC (9 roles), 2FA, OTP, sessions, analytics, audit, login history
-
-CREATE DATABASE IF NOT EXISTS news4nepal_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-news4nepal_db;
+-- Database creation is handled by Hostinger or XAMPP.
+-- Run this script inside your selected database (e.g. u413826287_Rohit).
 
 -- ============================================================
 -- ROLES (RBAC — 9 roles)
