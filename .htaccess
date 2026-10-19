@@ -3,7 +3,7 @@
 # Optimized for Hostinger & Apache 2.4+
 # ==============================================================================
 
-DirectoryIndex index.php index.html
+DirectoryIndex home.php index.php index.html
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
