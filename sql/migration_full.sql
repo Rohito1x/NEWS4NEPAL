@@ -1,4 +1,5 @@
--- Run this script inside your selected database (e.g. u413826287_Rohit)
+
+USE news4nepal_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
