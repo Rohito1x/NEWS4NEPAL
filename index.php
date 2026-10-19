@@ -10,7 +10,7 @@ require_once __DIR__ . '/backend/config/database.php';
 
 $activeAds = [];
 try {
-    $pdo = Database::getConnection();
+    $pdo = Database::getConnection(false);
     if ($pdo) {
         $adStmt = $pdo->prepare("
             SELECT * FROM advertisements 

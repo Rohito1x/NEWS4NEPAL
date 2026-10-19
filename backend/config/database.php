@@ -15,13 +15,13 @@ class Database {
 
     public static function isConnected(): bool {
         try {
-            return self::getConnection() !== null;
+            return self::getConnection(false) !== null;
         } catch (\Throwable $e) {
             return false;
         }
     }
 
-    public static function getConnection(): ?PDO {
+    public static function getConnection(bool $renderErrorScreen = true): ?PDO {
         if (self::$instance === null) {
             if (empty(self::$config)) {
                 $appConfigPath = __DIR__ . '/app.php';
@@ -51,6 +51,10 @@ class Database {
             } catch (PDOException $e) {
                 self::$lastError = $e->getMessage();
                 error_log('Database connection failed: ' . $e->getMessage());
+
+                if (!$renderErrorScreen) {
+                    return null;
+                }
 
                 // Check if this is an API call
                 $isApi = (isset($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false) ||
