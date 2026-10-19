@@ -37,9 +37,9 @@ return [
 
     'database' => [
         'host' => getenv('DB_HOST') ?: 'localhost',
-        'name' => getenv('DB_NAME') ?: 'news4nepal_db',
-        'username' => getenv('DB_USER') ?: 'root',
-        'password' => getenv('DB_PASS') !== false ? getenv('DB_PASS') : '',
+        'name' => getenv('DB_NAME') ?: (in_array($_SERVER['HTTP_HOST'] ?? '', ['localhost', '127.0.0.1'], true) ? 'news4nepal_db' : 'u413826287_Rohit'),
+        'username' => getenv('DB_USER') ?: (in_array($_SERVER['HTTP_HOST'] ?? '', ['localhost', '127.0.0.1'], true) ? 'root' : 'u609186578_rohit'),
+        'password' => (getenv('DB_PASS') !== false) ? getenv('DB_PASS') : (in_array($_SERVER['HTTP_HOST'] ?? '', ['localhost', '127.0.0.1'], true) ? '' : 'Rohit98185@#'),
         'charset' => 'utf8mb4',
     ],
 
