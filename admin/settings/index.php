@@ -126,12 +126,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $curConfig['mail']['port'] = (int)($_POST['setting_mail_port'] ?? $curConfig['mail']['port']);
             $curConfig['mail']['username'] = $_POST['setting_mail_username'] ?? $curConfig['mail']['username'];
             $curConfig['mail']['password'] = $_POST['setting_mail_password'] ?? $curConfig['mail']['password'];
+            $curConfig['mail']['encryption'] = $_POST['setting_mail_encryption'] ?? ($curConfig['mail']['encryption'] ?? 'tls');
             $curConfig['mail']['from_address'] = $_POST['setting_mail_from_address'] ?? $curConfig['mail']['from_address'];
             $curConfig['mail']['from_name'] = $_POST['setting_mail_from_name'] ?? $curConfig['mail']['from_name'];
             
             $exported = "<?php\n\nreturn " . var_export($curConfig, true) . ";\n";
             file_put_contents($appConfigFile, $exported);
         }
+    }
+
+    // Check if user triggered live SMTP test email dispatch
+    if (isset($_POST['action']) && $_POST['action'] === 'test_email') {
+        require_once __DIR__ . '/../../backend/core/Mailer.php';
+        $testTo = trim($_POST['test_recipient'] ?? '');
+        if (empty($testTo) || !filter_var($testTo, FILTER_VALIDATE_EMAIL)) {
+            $testTo = $_POST['setting_mail_from_address'] ?? 'ranjeetpandeydigital@gmail.com';
+        }
+        Mailer::init();
+        $testResult = Mailer::testConnection($testTo);
+        $_SESSION['smtp_test_result'] = $testResult;
+        $_SESSION['smtp_test_to'] = $testTo;
+
+        Auth::log('test_smtp', 'settings', null, null, [
+            'success' => $testResult['success'],
+            'recipient' => $testTo,
+            'message' => $testResult['message']
+        ]);
+
+        header('Location: index.php?tab=mail');
+        exit;
     }
 
     Auth::log('update_settings', 'settings', null, null, ['updated' => true]);
@@ -141,6 +164,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Location: index.php?tab=' . urlencode($activeTab));
     exit;
 }
+
+$smtpTestResult = $_SESSION['smtp_test_result'] ?? null;
+$smtpTestTo = $_SESSION['smtp_test_to'] ?? '';
+unset($_SESSION['smtp_test_result'], $_SESSION['smtp_test_to']);
 
 require_once __DIR__ . '/../includes/header.php';
 
@@ -352,15 +379,93 @@ $tabs = [
 
     <!-- TAB 3: MAIL & BREVO SMTP -->
     <?php if ($activeTab === 'mail'): ?>
+    
+    <?php if ($smtpTestResult !== null): ?>
+        <?php if ($smtpTestResult['success']): ?>
+            <div class="mb-6 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-5 text-emerald-200 shadow-lg">
+                <div class="flex items-start gap-3">
+                    <svg class="w-6 h-6 text-emerald-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <div class="space-y-1">
+                        <h4 class="font-bold text-base text-white">Brevo SMTP Connection Verified!</h4>
+                        <p class="text-sm text-emerald-300/90"><?= htmlspecialchars($smtpTestResult['message']) ?></p>
+                        <p class="text-xs text-slate-300 mt-2">Delivered to: <span class="font-mono text-emerald-400 font-bold"><?= htmlspecialchars($smtpTestTo) ?></span>. Check your inbox or spam folder.</p>
+                    </div>
+                </div>
+                <?php if (!empty($smtpTestResult['debug'])): ?>
+                <details class="mt-4 text-xs text-slate-400">
+                    <summary class="cursor-pointer hover:text-emerald-300 font-medium select-none">View PHPMailer SMTP Handshake Log</summary>
+                    <pre class="mt-2 p-3 bg-slate-950/80 rounded-lg border border-slate-800 font-mono text-[11px] text-slate-300 max-h-48 overflow-y-auto whitespace-pre-wrap"><?= htmlspecialchars($smtpTestResult['debug']) ?></pre>
+                </details>
+                <?php endif; ?>
+            </div>
+        <?php else: ?>
+            <div class="mb-6 rounded-xl border border-rose-500/40 bg-rose-500/10 p-5 text-rose-200 shadow-lg">
+                <div class="flex items-start gap-3">
+                    <svg class="w-6 h-6 text-rose-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    <div class="space-y-3 flex-1">
+                        <div>
+                            <h4 class="font-bold text-base text-white">Brevo SMTP Delivery Failed</h4>
+                            <p class="text-sm text-rose-300 font-mono mt-1"><?= htmlspecialchars($smtpTestResult['message']) ?></p>
+                        </div>
+                        
+                        <?php if (str_contains($smtpTestResult['debug'] ?? '', '525 5.7.1') || str_contains($smtpTestResult['debug'] ?? '', 'Unauthorized IP')): ?>
+                        <div class="p-4 bg-slate-900/90 rounded-lg border border-amber-500/30 text-xs text-slate-300 space-y-2">
+                            <div class="flex items-center gap-2 text-amber-400 font-bold text-sm">
+                                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                Brevo IP Restriction Detected (Code 525 5.7.1 Unauthorized IP address)
+                            </div>
+                            <p class="text-slate-300">Brevo rejected the authentication attempt because your SMTP key or account has IP address restrictions enabled. Follow these quick steps to fix it:</p>
+                            <ol class="list-decimal pl-5 space-y-1.5 text-slate-300">
+                                <li>Log in to your <strong>Brevo dashboard</strong> at <a href="https://app.brevo.com" target="_blank" class="text-sky-400 underline font-semibold">app.brevo.com</a>.</li>
+                                <li>Click your account name (top-right) &rarr; <strong>SMTP &amp; API</strong>.</li>
+                                <li>Click on the <strong>SMTP</strong> tab.</li>
+                                <li>Click <strong>Generate a new SMTP key</strong>. Enter a label (e.g. <em>News4Nepal Web</em>) and <strong>leave "Authorized IPs" empty</strong> so any server/device IP can connect.</li>
+                                <li>Copy the new generated key (starts with <code class="text-amber-300">xsmtpsib-...</code>) and paste it into the <strong>SMTP Key / Password</strong> field below.</li>
+                                <li>Make sure your sender email (<code class="text-sky-300"><?= htmlspecialchars($settings['mail']['mail_from_address'] ?? 'ranjeetpandeydigital@gmail.com') ?></code>) is verified under <strong>Senders, Domains &amp; Dedicated IPs &rarr; Senders</strong>.</li>
+                                <li>Click <strong>Save &amp; Send Test Email</strong> below to verify!</li>
+                            </ol>
+                        </div>
+                        <?php endif; ?>
+
+                        <?php if (!empty($smtpTestResult['debug'])): ?>
+                        <details class="text-xs text-slate-400 pt-1">
+                            <summary class="cursor-pointer hover:text-rose-300 font-medium select-none">Show Raw SMTP Protocol Debug Conversation</summary>
+                            <pre class="mt-2 p-3 bg-slate-950/90 rounded-lg border border-slate-800 font-mono text-[11px] text-slate-300 max-h-56 overflow-y-auto whitespace-pre-wrap"><?= htmlspecialchars($smtpTestResult['debug']) ?></pre>
+                        </details>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <details class="mb-6 rounded-xl border border-slate-700/60 bg-slate-800/40 p-4 text-xs text-slate-300">
+        <summary class="cursor-pointer font-bold text-sm text-slate-200 flex items-center justify-between select-none">
+            <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                Where do I get my Brevo credentials? (Quick 1-Minute Setup Guide)
+            </span>
+            <span class="text-[11px] text-sky-400 underline font-normal">Click to Expand</span>
+        </summary>
+        <div class="mt-3 pt-3 border-t border-slate-700/50 space-y-2">
+            <p>1. <strong>Sign up / Log in:</strong> Go to <a href="https://app.brevo.com" target="_blank" class="text-sky-400 underline">Brevo.com</a> (Free tier gives you 300 free transactional emails every day).</p>
+            <p>2. <strong>SMTP Credentials:</strong> Click your profile name top right &rarr; <strong>SMTP &amp; API</strong> &rarr; <strong>SMTP</strong> tab.</p>
+            <p>3. <strong>Host &amp; Port:</strong> Use <code class="text-sky-300">smtp-relay.brevo.com</code> on Port <code class="text-sky-300">587</code> with TLS encryption.</p>
+            <p>4. <strong>Login:</strong> Copy your SMTP login email (e.g. <code class="text-sky-300">bafae4001@smtp-brevo.com</code>).</p>
+            <p>5. <strong>SMTP Key:</strong> Click <em>Generate a new SMTP key</em>, leave IP restrictions blank, and copy the key into the Password field below.</p>
+            <p>6. <strong>Verify Sender:</strong> Go to <em>Senders, Domains &amp; Dedicated IPs &rarr; Senders</em> and add your From Email address so Brevo permits dispatching on your behalf.</p>
+        </div>
+    </details>
+
     <div class="card">
         <div class="flex items-center justify-between mb-2">
             <h3 class="card-title text-white">
                 <svg class="w-5 h-5 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                Brevo SMTP & Email Configuration
+                Brevo SMTP &amp; Email Configuration
             </h3>
             <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Free Tier (300/day)</span>
         </div>
-        <p class="text-xs text-slate-400 mb-6">These settings control transactional emails (OTP codes, password resets, welcome alerts) routed through Brevo's SMTP relay service.</p>
+        <p class="text-xs text-slate-400 mb-6">These settings route all website transactional emails (Admin OTP codes, password resets, news tips, contact desk notifications, and newsletter broadcasts) through Brevo's SMTP relay service.</p>
         
         <div class="grid gap-5 sm:grid-cols-2">
             <div>
@@ -377,7 +482,10 @@ $tabs = [
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">SMTP Key / Password</label>
-                <input name="setting_mail_password" type="password" value="<?= htmlspecialchars($settings['mail']['mail_password'] ?? '') ?>" class="input" required>
+                <div class="relative">
+                    <input id="smtp_pass_field" name="setting_mail_password" type="password" value="<?= htmlspecialchars($settings['mail']['mail_password'] ?? '') ?>" class="input pr-12" required>
+                    <button type="button" onclick="const p=document.getElementById('smtp_pass_field'); p.type=p.type==='password'?'text':'password'; this.textContent=p.type==='password'?'Show':'Hide';" class="absolute right-3 top-2.5 text-xs text-slate-400 hover:text-white font-medium select-none">Show</button>
+                </div>
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Encryption Protocol</label>
@@ -393,6 +501,27 @@ $tabs = [
             <div class="sm:col-span-2">
                 <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">From Sender Name</label>
                 <input name="setting_mail_from_name" value="<?= htmlspecialchars($settings['mail']['mail_from_name'] ?? 'News4Nepal') ?>" class="input" required>
+            </div>
+        </div>
+
+        <!-- LIVE SMTP TEST EMAIL DISPATCH -->
+        <div class="mt-8 pt-6 border-t border-slate-700/60">
+            <div class="flex items-center justify-between mb-2">
+                <h4 class="text-sm font-bold text-white flex items-center gap-2">
+                    <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                    Live Brevo SMTP Connection Tester
+                </h4>
+                <span class="text-xs text-slate-400">Tests full TLS handshake + inbox delivery</span>
+            </div>
+            <p class="text-xs text-slate-400 mb-4">Enter a destination email address below. Clicking the test button will save the settings above and dispatch an authentic verification email via Brevo relay.</p>
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="flex-1">
+                    <input type="email" name="test_recipient" value="<?= htmlspecialchars($settings['mail']['mail_from_address'] ?? 'ranjeetpandeydigital@gmail.com') ?>" placeholder="yourname@gmail.com" class="input">
+                </div>
+                <button type="submit" name="action" value="test_email" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs shadow-md transition-colors shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                    Save &amp; Send Test Email
+                </button>
             </div>
         </div>
     </div>

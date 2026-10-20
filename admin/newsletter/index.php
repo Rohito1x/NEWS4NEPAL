@@ -2,6 +2,8 @@
 require_once __DIR__ . '/../../backend/config/database.php';
 require_once __DIR__ . '/../../backend/core/Auth.php';
 require_once __DIR__ . '/../../backend/core/Security.php';
+require_once __DIR__ . '/../../backend/core/Mailer.php';
+require_once __DIR__ . '/../../backend/include/settings_helper.php';
 
 $config = require __DIR__ . '/../../backend/config/app.php';
 Database::init($config['database']);
@@ -24,12 +26,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             try {
                 $db = Database::getConnection();
-                $subs = $db->query("SELECT email FROM subscriptions WHERE is_active = 1")->fetchAll();
-                $count = count($subs);
-                $success = "Newsletter queued for $count subscriber(s). (SMTP sending requires Mailer integration.)";
+                $subs = $db->query("SELECT id, email, token FROM subscriptions WHERE is_active = 1")->fetchAll();
+                $total = count($subs);
+
+                if ($total === 0) {
+                    $error = 'No active subscribers found in the database.';
+                } else {
+                    Mailer::init();
+                    $sentCount = 0;
+                    $failCount = 0;
+                    $siteUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . '/Newss channel';
+
+                    foreach ($subs as $sub) {
+                        $unsubLink = $siteUrl . '/unsubscribe.php?token=' . urlencode($sub['token'] ?? '');
+                        if (Mailer::sendNewsletter($sub['email'], $subject, $body, $unsubLink)) {
+                            $sentCount++;
+                        } else {
+                            $failCount++;
+                        }
+                    }
+
+                    if ($sentCount > 0) {
+                        $success = "Newsletter successfully delivered to {$sentCount} of {$total} subscriber(s) via Brevo SMTP relay." . ($failCount > 0 ? " ({$failCount} deliveries failed: " . htmlspecialchars(Mailer::getLastError()) . ")" : "");
+                    } else {
+                        $error = "Failed to send newsletter: " . (Mailer::getLastError() ?: 'SMTP communication error. Please check your Brevo credentials in CMS Settings -> Email & Brevo SMTP.');
+                    }
+                }
             } catch (\Exception $e) {
-    $error = 'Database error.';
-}
+                $error = 'Database or dispatch error: ' . $e->getMessage();
+            }
         }
     }
 }

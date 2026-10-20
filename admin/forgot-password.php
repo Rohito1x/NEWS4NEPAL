@@ -67,7 +67,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $success = 'A reset code has been sent to your email.';
                         header('refresh:2;url=reset-password.php');
                     } else {
-                        $error = 'Failed to send email. Please try again later.';
+                        $mailerErr = Mailer::getLastError();
+                        $error = 'Failed to dispatch email: ' . ($mailerErr ?: 'SMTP delivery error. Please check your mail settings.');
                     }
                 }
             } else {

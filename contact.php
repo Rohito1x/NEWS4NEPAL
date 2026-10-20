@@ -3,6 +3,8 @@ $pageTitle = 'Contact Us & Send a News Tip';
 $pageDescription = 'Contact News4Nepal editorial desk, send confidential news tips, or request corrections.';
 
 require_once __DIR__ . '/backend/config/database.php';
+require_once __DIR__ . '/backend/include/settings_helper.php';
+require_once __DIR__ . '/backend/core/Mailer.php';
 $config = require __DIR__ . '/backend/config/app.php';
 Database::init($config['database']);
 
@@ -17,6 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $type = trim($_POST['inquiry_type'] ?? 'General');
         $name = trim($_POST['sender_name'] ?? '');
         $email = trim($_POST['sender_email'] ?? '');
+        $phone = trim($_POST['sender_phone'] ?? '');
         $subject = trim($_POST['subject'] ?? '');
         $message = trim($_POST['message'] ?? '');
 
@@ -25,7 +28,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $error = 'Please enter a valid email address.';
         } else {
-            // Success state - in production could send via Mailer or log
+            // Retrieve desk email from DB settings
+            $settings = SettingsStore::getAll();
+            $deskEmail = $settings['site_email'] ?? ($settings['mail_from_address'] ?? 'ranjeetpandeydigital@gmail.com');
+            $siteName = $settings['site_name'] ?? 'News4Nepal';
+
+            // Compose Newsroom desk notification
+            $deskSubject = "[{$siteName} Desk] " . ($type ? "[$type] " : "") . $subject;
+            $deskBody = "
+            <div style='font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px; background: #0f172a; border-radius: 12px; color: #f1f5f9;'>
+                <div style='border-bottom: 1px solid #334155; padding-bottom: 16px; margin-bottom: 20px;'>
+                    <h2 style='color: #38bdf8; margin: 0 0 6px 0; font-size: 20px;'>New Newsroom Contact / News Tip</h2>
+                    <p style='color: #94a3b8; font-size: 13px; margin: 0;'>Submitted from {$siteName} online contact desk</p>
+                </div>
+                <div style='background: #1e293b; padding: 18px; border-radius: 8px; font-size: 13px; line-height: 1.8; margin-bottom: 20px;'>
+                    <div><strong style='color: #cbd5e1;'>Department:</strong> <span style='color: #38bdf8; font-weight: 700;'>" . htmlspecialchars($type) . "</span></div>
+                    <div><strong style='color: #cbd5e1;'>Sender Name:</strong> " . htmlspecialchars($name) . "</div>
+                    <div><strong style='color: #cbd5e1;'>Email:</strong> <a href='mailto:" . htmlspecialchars($email) . "' style='color: #38bdf8;'>" . htmlspecialchars($email) . "</a></div>
+                    <div><strong style='color: #cbd5e1;'>Phone / WhatsApp:</strong> " . htmlspecialchars($phone ?: 'Not provided') . "</div>
+                    <div><strong style='color: #cbd5e1;'>Subject:</strong> " . htmlspecialchars($subject) . "</div>
+                    <div><strong style='color: #cbd5e1;'>Submitted At:</strong> " . date('Y-m-d H:i:s T') . "</div>
+                </div>
+                <div style='background: #020617; border-left: 4px solid #38bdf8; padding: 20px; border-radius: 6px; color: #e2e8f0; font-size: 14px; line-height: 1.7; white-space: pre-wrap;'>" . htmlspecialchars($message) . "</div>
+            </div>";
+
+            // Compose user acknowledgment receipt
+            $ackSubject = "We received your message — {$siteName}";
+            $ackBody = "
+            <div style='font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif; max-width: 540px; margin: 0 auto; padding: 32px; background: #0f172a; border-radius: 12px; color: #f1f5f9;'>
+                <h2 style='color: #ffffff; margin-top: 0;'>Thank you for reaching out, " . htmlspecialchars($name) . "</h2>
+                <p style='color: #cbd5e1; font-size: 14px; line-height: 1.6;'>We have received your message regarding <strong>\"" . htmlspecialchars($subject) . "\"</strong>. Our editorial desk reviews all inquiries and news tips promptly.</p>
+                <p style='color: #94a3b8; font-size: 13px; line-height: 1.6;'>If your submission requires editorial follow-up or verification, a journalist or desk member will reach out to you directly.</p>
+                <div style='border-top: 1px solid #334155; margin-top: 24px; padding-top: 16px;'>
+                    <p style='color: #64748b; font-size: 12px; margin: 0;'>&copy; " . date('Y') . " {$siteName}. All rights reserved.</p>
+                </div>
+            </div>";
+
+            try {
+                Mailer::init();
+                Mailer::send($deskEmail, $deskSubject, $deskBody);
+                Mailer::send($email, $ackSubject, $ackBody);
+            } catch (\Throwable $e) {
+                error_log("Contact form email dispatch failed: " . $e->getMessage());
+            }
+
             $sent = true;
         }
     }
