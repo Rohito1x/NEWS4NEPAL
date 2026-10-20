@@ -33,9 +33,9 @@ class Database {
 
             $cfg = self::$config;
             $host = $cfg['host'] ?? 'localhost';
-            $name = $cfg['name'] ?? 'news4nepal_db';
-            $user = $cfg['username'] ?? 'root';
-            $pass = $cfg['password'] ?? '';
+            $name = $cfg['name'] ?? 'u609186578_news4nepal';
+            $user = $cfg['username'] ?? 'u609186578_Nepal';
+            $pass = $cfg['password'] ?? 'Nepal@98185@#';
             $charset = $cfg['charset'] ?? 'utf8mb4';
 
             $dsn = "mysql:host={$host};dbname={$name};charset={$charset}";
