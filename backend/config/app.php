@@ -31,10 +31,10 @@ $isLocalEnv = !$hasRemoteHost && (
     empty($httpHost) ? (php_sapi_name() === 'cli' && (getenv('COMPUTERNAME') === 'ROHIT' || str_contains(__DIR__, 'xampp'))) : true
 );
 
-// Database credentials: Hostinger production (u413826287_Rohit) with local fallback (news4nepal_db)
-$defaultDbName = $isLocalEnv ? 'news4nepal_db' : 'u413826287_Rohit';
-$defaultDbUser = $isLocalEnv ? 'root' : 'u609186578_rohit';
-$defaultDbPass = $isLocalEnv ? '' : 'Rohit98185@#';
+// Database credentials: Hostinger production (u609186578_news4nepal) with local fallback (news4nepal_db)
+$defaultDbName = $isLocalEnv ? 'news4nepal_db' : 'u609186578_news4nepal';
+$defaultDbUser = $isLocalEnv ? 'root' : 'u609186578_Nepal';
+$defaultDbPass = $isLocalEnv ? '' : 'Nepal@98185@#';
 
 return [
     'app' => [

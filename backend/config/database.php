@@ -49,8 +49,9 @@ class Database {
                 ]);
                 self::$lastError = null;
             } catch (PDOException $e) {
-                // Dual-environment fallback (Hostinger production u413826287_Rohit <-> local XAMPP news4nepal_db)
+                // Dual-environment fallback (Hostinger production u609186578_news4nepal <-> local XAMPP news4nepal_db)
                 $candidates = [
+                    ['host' => $host, 'name' => 'u609186578_news4nepal', 'username' => 'u609186578_Nepal', 'password' => 'Nepal@98185@#'],
                     ['host' => $host, 'name' => 'u413826287_Rohit', 'username' => 'u609186578_rohit', 'password' => 'Rohit98185@#'],
                     ['host' => $host, 'name' => 'news4nepal_db', 'username' => 'root', 'password' => ''],
                 ];

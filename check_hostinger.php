@@ -81,9 +81,9 @@ $checks[] = [
 
 // 5. Database Connection Test
 $dbHost = $dbCfg['host'] ?? 'localhost';
-$dbName = $dbCfg['name'] ?? 'news4nepal_db';
-$dbUser = $dbCfg['username'] ?? 'root';
-$dbPass = $dbCfg['password'] ?? '';
+$dbName = $dbCfg['name'] ?? 'u609186578_news4nepal';
+$dbUser = $dbCfg['username'] ?? 'u609186578_Nepal';
+$dbPass = $dbCfg['password'] ?? 'Nepal@98185@#';
 $dbCharset = $dbCfg['charset'] ?? 'utf8mb4';
 
 $dbConnected = false;
