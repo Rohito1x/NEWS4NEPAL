@@ -39,8 +39,8 @@ $defaultSettings = [
     ['group' => 'mail', 'key' => 'mail_driver', 'value' => 'smtp'],
     ['group' => 'mail', 'key' => 'mail_host', 'value' => 'smtp-relay.brevo.com'],
     ['group' => 'mail', 'key' => 'mail_port', 'value' => '587'],
-    ['group' => 'mail', 'key' => 'mail_username', 'value' => 'bafae4001@smtp-brevo.com'],
-    ['group' => 'mail', 'key' => 'mail_password', 'value' => 'xsmtpsib-04ce1477455b213c097f5ba34b1fc8872b090791f066dab7550f596d285ecbd2-IYqTf4KyqkI29p5S'],
+    ['group' => 'mail', 'key' => 'mail_username', 'value' => 'bf386f001@smtp-brevo.com'],
+    ['group' => 'mail', 'key' => 'mail_password', 'value' => 'xsmtpsib-e393057d734949d445691ec4357ba3c8483d4fb8a73ae7e05b565e3fac99aa28-7CBQQMZcqAQ5mEAe'],
     ['group' => 'mail', 'key' => 'mail_encryption', 'value' => 'tls'],
     ['group' => 'mail', 'key' => 'mail_from_address', 'value' => 'ranjeetpandeydigital@gmail.com'],
     ['group' => 'mail', 'key' => 'mail_from_name', 'value' => 'News4Nepal'],
@@ -455,7 +455,7 @@ $tabs = [
             <p>1. <strong>Sign up / Log in:</strong> Go to <a href="https://app.brevo.com" target="_blank" class="text-sky-400 underline">Brevo.com</a> (Free tier gives you 300 free transactional emails every day).</p>
             <p>2. <strong>SMTP Credentials:</strong> Click your profile name top right &rarr; <strong>SMTP &amp; API</strong> &rarr; <strong>SMTP</strong> tab.</p>
             <p>3. <strong>Host &amp; Port:</strong> Use <code class="text-sky-300">smtp-relay.brevo.com</code> on Port <code class="text-sky-300">587</code> with TLS encryption.</p>
-            <p>4. <strong>Login:</strong> Copy your SMTP login email (e.g. <code class="text-sky-300">bafae4001@smtp-brevo.com</code>).</p>
+            <p>4. <strong>Login:</strong> Copy your SMTP login email (e.g. <code class="text-sky-300">bf386f001@smtp-brevo.com</code>).</p>
             <p>5. <strong>SMTP Key:</strong> Click <em>Generate a new SMTP key</em>, leave IP restrictions blank, and copy the key into the Password field below.</p>
             <p>6. <strong>Verify Sender:</strong> Go to <em>Senders, Domains &amp; Dedicated IPs &rarr; Senders</em> and add your From Email address so Brevo permits dispatching on your behalf.</p>
         </div>
@@ -482,7 +482,7 @@ $tabs = [
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">SMTP Username / Login</label>
-                <input name="setting_mail_username" value="<?= htmlspecialchars($settings['mail']['mail_username'] ?? 'bafae4001@smtp-brevo.com') ?>" class="input" required>
+                <input name="setting_mail_username" value="<?= htmlspecialchars($settings['mail']['mail_username'] ?? 'bf386f001@smtp-brevo.com') ?>" class="input" required>
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">SMTP Key / Password</label>
