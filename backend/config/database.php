@@ -49,6 +49,40 @@ class Database {
                 ]);
                 self::$lastError = null;
             } catch (PDOException $e) {
+                // Dual-environment fallback (Hostinger production u413826287_Rohit <-> local XAMPP news4nepal_db)
+                $candidates = [
+                    ['host' => $host, 'name' => 'u413826287_Rohit', 'username' => 'u609186578_rohit', 'password' => 'Rohit98185@#'],
+                    ['host' => $host, 'name' => 'news4nepal_db', 'username' => 'root', 'password' => ''],
+                ];
+
+                $fallbackSuccess = false;
+                foreach ($candidates as $cand) {
+                    if ($cand['name'] === $name && $cand['username'] === $user) {
+                        continue;
+                    }
+                    try {
+                        $candDsn = "mysql:host={$cand['host']};dbname={$cand['name']};charset={$charset}";
+                        self::$instance = new PDO($candDsn, $cand['username'], $cand['password'], [
+                            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                            PDO::ATTR_EMULATE_PREPARES => false,
+                            PDO::ATTR_STRINGIFY_FETCHES => false,
+                        ]);
+                        self::$lastError = null;
+                        self::$config['name'] = $cand['name'];
+                        self::$config['username'] = $cand['username'];
+                        self::$config['password'] = $cand['password'];
+                        $fallbackSuccess = true;
+                        break;
+                    } catch (PDOException $candEx) {
+                        // Continue to next candidate
+                    }
+                }
+
+                if ($fallbackSuccess) {
+                    return self::$instance;
+                }
+
                 self::$lastError = $e->getMessage();
                 error_log('Database connection failed: ' . $e->getMessage());
 

@@ -25,6 +25,17 @@ $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https://
 $httpHost = $_SERVER['HTTP_HOST'] ?? 'localhost';
 $dynamicUrl = $scheme . $httpHost;
 
+// Automatically detect local vs. production environment
+$hasRemoteHost = !empty($httpHost) && !in_array($httpHost, ['localhost', '127.0.0.1', '::1'], true) && !preg_match('/^(localhost|127\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?$/', $httpHost);
+$isLocalEnv = !$hasRemoteHost && (
+    empty($httpHost) ? (php_sapi_name() === 'cli' && (getenv('COMPUTERNAME') === 'ROHIT' || str_contains(__DIR__, 'xampp'))) : true
+);
+
+// Database credentials: Hostinger production (u413826287_Rohit) with local fallback (news4nepal_db)
+$defaultDbName = $isLocalEnv ? 'news4nepal_db' : 'u413826287_Rohit';
+$defaultDbUser = $isLocalEnv ? 'root' : 'u609186578_rohit';
+$defaultDbPass = $isLocalEnv ? '' : 'Rohit98185@#';
+
 return [
     'app' => [
         'name' => getenv('APP_NAME') ?: 'news4nepal',
@@ -37,9 +48,9 @@ return [
 
     'database' => [
         'host' => getenv('DB_HOST') ?: 'localhost',
-        'name' => getenv('DB_NAME') ?: 'news4nepal_db',
-        'username' => getenv('DB_USER') ?: 'root',
-        'password' => getenv('DB_PASS') !== false ? getenv('DB_PASS') : '',
+        'name' => getenv('DB_NAME') ?: $defaultDbName,
+        'username' => getenv('DB_USER') ?: $defaultDbUser,
+        'password' => (getenv('DB_PASS') !== false) ? getenv('DB_PASS') : $defaultDbPass,
         'charset' => 'utf8mb4',
     ],
 

@@ -117,21 +117,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Refresh settings cache immediately so frontend gets updated defaults
     SettingsStore::refreshCache($pdo);
 
-    // Keep app.php mail config in sync if mail settings were modified
+    // Keep app.php mail config in sync if mail settings were modified (preserving dynamic database logic & environment detection)
     if (isset($_POST['setting_mail_host'])) {
         $appConfigFile = __DIR__ . '/../../backend/config/app.php';
         if (file_exists($appConfigFile)) {
-            $curConfig = require $appConfigFile;
-            $curConfig['mail']['host'] = $_POST['setting_mail_host'] ?? $curConfig['mail']['host'];
-            $curConfig['mail']['port'] = (int)($_POST['setting_mail_port'] ?? $curConfig['mail']['port']);
-            $curConfig['mail']['username'] = $_POST['setting_mail_username'] ?? $curConfig['mail']['username'];
-            $curConfig['mail']['password'] = $_POST['setting_mail_password'] ?? $curConfig['mail']['password'];
-            $curConfig['mail']['encryption'] = $_POST['setting_mail_encryption'] ?? ($curConfig['mail']['encryption'] ?? 'tls');
-            $curConfig['mail']['from_address'] = $_POST['setting_mail_from_address'] ?? $curConfig['mail']['from_address'];
-            $curConfig['mail']['from_name'] = $_POST['setting_mail_from_name'] ?? $curConfig['mail']['from_name'];
-            
-            $exported = "<?php\n\nreturn " . var_export($curConfig, true) . ";\n";
-            file_put_contents($appConfigFile, $exported);
+            $raw = file_get_contents($appConfigFile);
+            $mailReplacements = [
+                'host'         => $_POST['setting_mail_host'] ?? 'smtp-relay.brevo.com',
+                'port'         => (int)($_POST['setting_mail_port'] ?? 587),
+                'username'     => $_POST['setting_mail_username'] ?? '',
+                'password'     => $_POST['setting_mail_password'] ?? '',
+                'encryption'   => $_POST['setting_mail_encryption'] ?? 'tls',
+                'from_address' => $_POST['setting_mail_from_address'] ?? '',
+                'from_name'    => $_POST['setting_mail_from_name'] ?? 'News4Nepal',
+            ];
+            foreach ($mailReplacements as $mKey => $mVal) {
+                $valExport = is_int($mVal) ? (string)$mVal : "'" . addcslashes($mVal, "'\\") . "'";
+                $raw = preg_replace("/('" . preg_quote($mKey, '/') . "'\s*=>\s*)[^,\n]+/", "$1" . $valExport, $raw, 1);
+            }
+            file_put_contents($appConfigFile, $raw);
         }
     }
 
