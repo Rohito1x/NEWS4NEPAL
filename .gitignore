@@ -9,6 +9,7 @@
 # Cache & Runtime Data
 /backend/data/weather_*.json
 /backend/data/content.json
+/backend/data/settings_cache.json
 
 # Environment & Logs
 .env

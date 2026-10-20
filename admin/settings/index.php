@@ -4,6 +4,7 @@ $pageTitle = 'Settings';
 require_once __DIR__ . '/../../backend/config/database.php';
 require_once __DIR__ . '/../../backend/core/Auth.php';
 require_once __DIR__ . '/../../backend/core/Security.php';
+require_once __DIR__ . '/../../backend/include/settings_helper.php';
 
 $config = require __DIR__ . '/../../backend/config/app.php';
 Database::init($config['database']);
@@ -112,6 +113,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute([':k' => $k, ':v' => $value, ':v2' => $value]);
         }
     }
+
+    // Refresh settings cache immediately so frontend gets updated defaults
+    SettingsStore::refreshCache($pdo);
 
     // Keep app.php mail config in sync if mail settings were modified
     if (isset($_POST['setting_mail_host'])) {
@@ -250,24 +254,76 @@ $tabs = [
             <div>
                 <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Header Background Color</label>
                 <div class="flex items-center gap-3">
-                    <input type="color" name="setting_header_color" value="<?= htmlspecialchars($settings['appearance']['header_color'] ?? '#27F56F') ?>" class="w-12 h-10 rounded border border-slate-700 bg-transparent cursor-pointer p-0.5">
-                    <span class="text-xs font-mono text-slate-300"><?= htmlspecialchars($settings['appearance']['header_color'] ?? '#27F56F') ?></span>
+                    <input type="color" name="setting_header_color" id="setting_header_color" value="<?= htmlspecialchars($settings['appearance']['header_color'] ?? '#27F56F') ?>" class="w-12 h-10 rounded border border-slate-700 bg-transparent cursor-pointer p-0.5">
+                    <span id="label_header_color" class="text-xs font-mono text-slate-300"><?= htmlspecialchars($settings['appearance']['header_color'] ?? '#27F56F') ?></span>
                 </div>
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Footer Background Color</label>
                 <div class="flex items-center gap-3">
-                    <input type="color" name="setting_footer_color" value="<?= htmlspecialchars($settings['appearance']['footer_color'] ?? '#27F56F') ?>" class="w-12 h-10 rounded border border-slate-700 bg-transparent cursor-pointer p-0.5">
-                    <span class="text-xs font-mono text-slate-300"><?= htmlspecialchars($settings['appearance']['footer_color'] ?? '#27F56F') ?></span>
+                    <input type="color" name="setting_footer_color" id="setting_footer_color" value="<?= htmlspecialchars($settings['appearance']['footer_color'] ?? '#27F56F') ?>" class="w-12 h-10 rounded border border-slate-700 bg-transparent cursor-pointer p-0.5">
+                    <span id="label_footer_color" class="text-xs font-mono text-slate-300"><?= htmlspecialchars($settings['appearance']['footer_color'] ?? '#27F56F') ?></span>
                 </div>
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Primary Accent Color</label>
                 <div class="flex items-center gap-3">
-                    <input type="color" name="setting_accent_color" value="<?= htmlspecialchars($settings['appearance']['accent_color'] ?? '#e8231a') ?>" class="w-12 h-10 rounded border border-slate-700 bg-transparent cursor-pointer p-0.5">
-                    <span class="text-xs font-mono text-slate-300"><?= htmlspecialchars($settings['appearance']['accent_color'] ?? '#e8231a') ?></span>
+                    <input type="color" name="setting_accent_color" id="setting_accent_color" value="<?= htmlspecialchars($settings['appearance']['accent_color'] ?? '#e8231a') ?>" class="w-12 h-10 rounded border border-slate-700 bg-transparent cursor-pointer p-0.5">
+                    <span id="label_accent_color" class="text-xs font-mono text-slate-300"><?= htmlspecialchars($settings['appearance']['accent_color'] ?? '#e8231a') ?></span>
                 </div>
             </div>
+        </div>
+
+        <!-- Live Color Preview Box -->
+        <div class="mt-6 p-4 rounded-xl bg-slate-900 border border-slate-800">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-2">Live Website Appearance Preview</span>
+            <div id="adminHeaderPreview" class="p-3 rounded-t-lg flex items-center justify-between text-white text-xs font-bold transition-colors shadow-sm" style="background-color: <?= htmlspecialchars($settings['appearance']['header_color'] ?? '#27F56F') ?>;">
+                <span>News4Nepal Header Preview</span>
+                <span class="px-2 py-0.5 rounded text-[10px] bg-black/40 text-white font-mono">LIVE</span>
+            </div>
+            <div class="bg-slate-950 p-4 text-xs text-slate-400 border-x border-slate-800 flex items-center justify-between">
+                <span>Article / Page Content Preview</span>
+                <button type="button" id="adminAccentPreview" class="px-3 py-1.5 rounded text-white text-xs font-bold shadow-sm" style="background-color: <?= htmlspecialchars($settings['appearance']['accent_color'] ?? '#e8231a') ?>;">Accent Button</button>
+            </div>
+            <div id="adminFooterPreview" class="p-3 rounded-b-lg text-white text-xs text-center transition-colors border-t border-white/10 shadow-inner" style="background-color: <?= htmlspecialchars($settings['appearance']['footer_color'] ?? '#27F56F') ?>;">
+                <span>News4Nepal Footer Preview &copy; 2026</span>
+            </div>
+        </div>
+
+        <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const hInput = document.getElementById('setting_header_color');
+            const fInput = document.getElementById('setting_footer_color');
+            const aInput = document.getElementById('setting_accent_color');
+            const hLabel = document.getElementById('label_header_color');
+            const fLabel = document.getElementById('label_footer_color');
+            const aLabel = document.getElementById('label_accent_color');
+            const hPrev = document.getElementById('adminHeaderPreview');
+            const fPrev = document.getElementById('adminFooterPreview');
+            const aPrev = document.getElementById('adminAccentPreview');
+
+            if (hInput) {
+                hInput.addEventListener('input', function() {
+                    if (hLabel) hLabel.textContent = this.value;
+                    if (hPrev) hPrev.style.backgroundColor = this.value;
+                });
+            }
+            if (fInput) {
+                fInput.addEventListener('input', function() {
+                    if (fLabel) fLabel.textContent = this.value;
+                    if (fPrev) fPrev.style.backgroundColor = this.value;
+                });
+            }
+            if (aInput) {
+                aInput.addEventListener('input', function() {
+                    if (aLabel) aLabel.textContent = this.value;
+                    if (aPrev) aPrev.style.backgroundColor = this.value;
+                });
+            }
+        });
+        </script>
+
+        <div class="grid gap-5 sm:grid-cols-3 mt-6">
             <div class="sm:col-span-2">
                 <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Logo URL / Relative Path</label>
                 <input name="setting_site_logo_url" value="<?= htmlspecialchars($settings['appearance']['site_logo_url'] ?? 'assets/images/logo.png') ?>" class="input">

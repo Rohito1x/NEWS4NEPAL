@@ -5,6 +5,11 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/includes/language.php';
 
 $currentLanguage = Language::get();
+require_once __DIR__ . '/backend/include/settings_helper.php';
+$siteSettings = SettingsStore::getAll();
+$headerColor = $siteSettings['header_color'] ?? '#27F56F';
+$footerColor = $siteSettings['footer_color'] ?? '#27F56F';
+$accentColor = $siteSettings['accent_color'] ?? '#e8231a';
 require_once __DIR__ . '/backend/config/database.php';
 
 
@@ -71,6 +76,7 @@ function render_ad($ads, $position) {
     <title>News4Nepal</title>
 
     <link rel="stylesheet" href="assets/css/style.css">
+    <?php SettingsStore::renderThemeHead(); ?>
 </head>
 
 <body>
@@ -170,14 +176,14 @@ function render_ad($ads, $position) {
                     <div class="custom-color-row">
                         <span>Header Color</span>
                         <div class="custom-color-input-wrap">
-                            <input type="color" id="headerColorPicker" class="theme-native-color-picker" value="#27F56F" title="Choose custom header color">
+                            <input type="color" id="headerColorPicker" class="theme-native-color-picker" value="<?= htmlspecialchars($headerColor) ?>" title="Choose custom header color">
                         </div>
                     </div>
 
                     <div class="custom-color-row">
                         <span>Footer Color</span>
                         <div class="custom-color-input-wrap">
-                            <input type="color" id="footerColorPicker" class="theme-native-color-picker" value="#27F56F" title="Choose custom footer color">
+                            <input type="color" id="footerColorPicker" class="theme-native-color-picker" value="<?= htmlspecialchars($footerColor) ?>" title="Choose custom footer color">
                         </div>
                     </div>
 
@@ -194,6 +200,7 @@ function render_ad($ads, $position) {
                         <span>🌙 Dark Mode</span>
                         <div class="dark-toggle-switch" id="darkModeToggle" title="Toggle Dark/Light Mode"></div>
                     </div>
+                    <button type="button" id="resetToAdminThemeBtn" class="reset-admin-theme-btn" title="Reset custom colors to admin default">↺ Reset to Default Color</button>
                 </div>
             </div>
 
@@ -211,33 +218,73 @@ function render_ad($ads, $position) {
     <!-- Back to Top Button -->
     <button class="back-to-top" id="backToTopBtn" title="Back to top">↑</button>
 
+    <!-- Backdrop Overlay for Mobile Menu -->
+    <div class="mobile-menu-backdrop" id="mobileMenuBackdrop"></div>
+
     <!-- MOBILE MENU -->
+    <div class="mobile-menu" id="mobileMenu">
+        <div class="mobile-menu-header">
+            <span>MENU &bull; NEWS4NEPAL</span>
+            <button id="mobileMenuClose" aria-label="Close Navigation Menu">✕</button>
+        </div>
 
-<div class="mobile-menu" id="mobileMenu">
+        <!-- Search inside Mobile Menu -->
+        <div class="mobile-menu-search">
+            <form action="search.php" method="get" style="display:flex; width:100%; gap:6px;">
+                <input type="text" name="q" placeholder="Search news, topics..." required>
+                <button type="submit">🔍</button>
+            </form>
+        </div>
 
-    <div class="mobile-menu-header">
+        <!-- Multi-Language Translator for Android & Mobile -->
+        <div class="mobile-menu-section mobile-lang-section">
+            <div class="mobile-menu-section-title">🌐 Language / भाषा परिवर्तन</div>
+            <div class="mobile-lang-select-wrap">
+                <select id="mobileLangSelect" class="mobile-lang-dropdown" onchange="changeWebsiteLanguage(this.value)">
+                    <option value="en">English (English)</option>
+                    <option value="ne">नेपाली (Nepali)</option>
+                    <option value="hi">हिन्दी (Hindi)</option>
+                    <option value="es">Español (Spanish)</option>
+                    <option value="fr">Français (French)</option>
+                    <option value="de">Deutsch (German)</option>
+                    <option value="zh-CN">中文 (Chinese)</option>
+                    <option value="ja">日本語 (Japanese)</option>
+                    <option value="ar">العربية (Arabic)</option>
+                </select>
+            </div>
+            <div class="mobile-lang-chips">
+                <button type="button" class="mobile-lang-chip" data-lang="en" onclick="changeWebsiteLanguage('en')">English</button>
+                <button type="button" class="mobile-lang-chip" data-lang="ne" onclick="changeWebsiteLanguage('ne')">नेपाली</button>
+                <button type="button" class="mobile-lang-chip" data-lang="hi" onclick="changeWebsiteLanguage('hi')">हिन्दी</button>
+                <button type="button" class="mobile-lang-chip" data-lang="es" onclick="changeWebsiteLanguage('es')">Español</button>
+                <button type="button" class="mobile-lang-chip" data-lang="zh-CN" onclick="changeWebsiteLanguage('zh-CN')">中文</button>
+            </div>
+        </div>
 
-        <span>MENU</span>
+        <nav>
+            <div class="mobile-menu-section-title">📰 Sections & Pages</div>
+            <a href="#home">Home</a>
+            <a href="#latest">Latest Stories</a>
+            <a href="#headlines">Headlines</a>
+            <a href="careers.php">Careers & Jobs</a>
+            <a href="category.php?slug=politics">Politics</a>
+            <a href="category.php?slug=business">Business</a>
+            <a href="category.php?slug=technology">Technology</a>
+            <a href="category.php?slug=world">World</a>
+            <a href="category.php?slug=sports">Sports</a>
+            <div id="mobileDatabaseCategories"></div>
+            <a href="about.php">About Us</a>
+            <a href="contact.php">Contact & Tips</a>
+        </nav>
 
-        <button id="mobileMenuClose">
-            ✕
-        </button>
-
+        <!-- Quick Theme Switch in Mobile Menu -->
+        <div class="mobile-menu-section" style="padding-top:12px; border-top:1px solid rgba(255,255,255,0.1);">
+            <div class="mobile-menu-section-title">🎨 Appearance</div>
+            <button type="button" class="mobile-menu-theme-btn" id="mobileDarkToggleBtn" style="width:100%; padding:10px; background:#1e293b; color:#fff; border:1px solid #334155; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer;">
+                🌙 Toggle Dark / Light Mode
+            </button>
+        </div>
     </div>
-
-    <nav>
-
-        <a href="#home">Home</a>
-        <a href="#latest">Latest</a>
-        <a href="#headlines">Headlines</a>
-        <a href="#politics">Politics</a>
-        <a href="#business">Business</a>
-        <a href="#technology">Technology</a>
-
-    </nav>
-
-</div>
-
 <!-- ================================
          BREAKING NEWS
     ================================= -->
@@ -1128,6 +1175,8 @@ async function loadCategories() {
         }
 
         container.innerHTML = "";
+        const mobCatContainer = document.getElementById("mobileDatabaseCategories");
+        if (mobCatContainer) mobCatContainer.innerHTML = "";
 
         result.data.forEach(category => {
             const link = document.createElement("a");
@@ -1138,6 +1187,12 @@ async function loadCategories() {
             link.textContent = category.name;
 
             container.appendChild(link);
+            if (typeof mobCatContainer !== 'undefined' && mobCatContainer) {
+                const mobLink = document.createElement("a");
+                mobLink.href = "category.php?slug=" + encodeURIComponent(category.slug);
+                mobLink.textContent = category.name;
+                mobCatContainer.appendChild(mobLink);
+            }
         });
 
     } catch (error) {

@@ -112,32 +112,63 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    /* MOBILE MENU */
+    /* MOBILE MENU & BACKDROP */
     const mobileMenuBtn = document.getElementById("mobileMenuBtn");
     const mobileMenu = document.getElementById("mobileMenu");
     const mobileMenuClose = document.getElementById("mobileMenuClose");
+    const mobileMenuBackdrop = document.getElementById("mobileMenuBackdrop");
     const mobileMenuLinks = document.querySelectorAll(".mobile-menu nav a");
+    const mobileDarkToggleBtn = document.getElementById("mobileDarkToggleBtn");
 
-    if (mobileMenuBtn && mobileMenu) {
-        mobileMenuBtn.addEventListener("click", function () {
-            mobileMenu.classList.add("active");
-            document.body.style.overflow = "hidden";
+    function openMobileMenu() {
+        if (mobileMenu) mobileMenu.classList.add("active");
+        if (mobileMenuBackdrop) mobileMenuBackdrop.classList.add("active");
+        document.body.style.overflow = "hidden";
+    }
+
+    function closeMobileMenu() {
+        if (mobileMenu) mobileMenu.classList.remove("active");
+        if (mobileMenuBackdrop) mobileMenuBackdrop.classList.remove("active");
+        document.body.style.overflow = "";
+    }
+
+    if (mobileMenuBtn) {
+        mobileMenuBtn.addEventListener("click", function(e) {
+            e.stopPropagation();
+            openMobileMenu();
         });
     }
 
-    if (mobileMenuClose && mobileMenu) {
-        mobileMenuClose.addEventListener("click", function () {
-            mobileMenu.classList.remove("active");
-            document.body.style.overflow = "";
+    if (mobileMenuClose) {
+        mobileMenuClose.addEventListener("click", function(e) {
+            e.stopPropagation();
+            closeMobileMenu();
         });
+    }
+
+    if (mobileMenuBackdrop) {
+        mobileMenuBackdrop.addEventListener("click", closeMobileMenu);
     }
 
     if (mobileMenuLinks && mobileMenu) {
         mobileMenuLinks.forEach(function (link) {
-            link.addEventListener("click", function () {
-                mobileMenu.classList.remove("active");
-                document.body.style.overflow = "";
-            });
+            link.addEventListener("click", closeMobileMenu);
+        });
+    }
+
+    if (mobileDarkToggleBtn) {
+        mobileDarkToggleBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            const currentMode = document.documentElement.getAttribute("data-mode") || "light";
+            const newMode = currentMode === "dark" ? "light" : "dark";
+            if (newMode === "dark") {
+                document.documentElement.setAttribute("data-mode", "dark");
+            } else {
+                document.documentElement.removeAttribute("data-mode");
+            }
+            const dmToggle = document.getElementById("darkModeToggle");
+            if (dmToggle) dmToggle.classList.toggle("active", newMode === "dark");
+            localStorage.setItem("news_theme_mode", newMode);
         });
     }
 
@@ -769,16 +800,44 @@ function initThemeManager() {
     const darkModeToggle = document.getElementById("darkModeToggle");
     const colorButtons = document.querySelectorAll(".color-circle-btn");
     const themeDot = document.querySelector(".theme-color-dot");
+    const resetBtn = document.getElementById("resetToAdminThemeBtn");
 
     const headerColorPicker = document.getElementById("headerColorPicker");
     const footerColorPicker = document.getElementById("footerColorPicker");
     const swatchBtns = document.querySelectorAll(".swatch-mini-btn");
 
-    // Load saved preferences
+    // Defaults configured by admin from database
+    const adminHeader = (window.SITE_SETTINGS && window.SITE_SETTINGS.headerColor) ? window.SITE_SETTINGS.headerColor : '#27F56F';
+    const adminFooter = (window.SITE_SETTINGS && window.SITE_SETTINGS.footerColor) ? window.SITE_SETTINGS.footerColor : '#27F56F';
+    const adminAccent = (window.SITE_SETTINGS && window.SITE_SETTINGS.accentColor) ? window.SITE_SETTINGS.accentColor : '#e8231a';
+
+    // Track if admin changed the default colors in CMS
+    const lastAdminHeader = localStorage.getItem("news_admin_default_header");
+    const lastAdminFooter = localStorage.getItem("news_admin_default_footer");
+    const userHasCustomColors = localStorage.getItem("news_user_has_custom_colors") === "true";
+
+    let savedHeaderBg = adminHeader;
+    let savedFooterBg = adminFooter;
+
+    // If admin updated colors in admin panel, automatically update to the new admin colors!
+    if (lastAdminHeader !== adminHeader || lastAdminFooter !== adminFooter) {
+        localStorage.setItem("news_admin_default_header", adminHeader);
+        localStorage.setItem("news_admin_default_footer", adminFooter);
+        localStorage.setItem("news_header_bg", adminHeader);
+        localStorage.setItem("news_footer_bg", adminFooter);
+        localStorage.removeItem("news_user_has_custom_colors");
+        savedHeaderBg = adminHeader;
+        savedFooterBg = adminFooter;
+    } else if (userHasCustomColors) {
+        savedHeaderBg = localStorage.getItem("news_header_bg") || adminHeader;
+        savedFooterBg = localStorage.getItem("news_footer_bg") || adminFooter;
+    } else {
+        savedHeaderBg = adminHeader;
+        savedFooterBg = adminFooter;
+    }
+
     const savedTheme = localStorage.getItem("news_theme_color") || "red";
     const savedMode = localStorage.getItem("news_theme_mode") || "light";
-    const savedHeaderBg = localStorage.getItem("news_header_bg") || "#27F56F";
-    const savedFooterBg = localStorage.getItem("news_footer_bg") || "#27F56F";
 
     applyTheme(savedTheme);
     applyMode(savedMode);
@@ -826,6 +885,7 @@ function initThemeManager() {
         headerColorPicker.addEventListener("input", function (e) {
             applyHeaderColor(e.target.value);
             localStorage.setItem("news_header_bg", e.target.value);
+            localStorage.setItem("news_user_has_custom_colors", "true");
         });
     }
 
@@ -835,6 +895,21 @@ function initThemeManager() {
         footerColorPicker.addEventListener("input", function (e) {
             applyFooterColor(e.target.value);
             localStorage.setItem("news_footer_bg", e.target.value);
+            localStorage.setItem("news_user_has_custom_colors", "true");
+        });
+    }
+
+    // Reset to Admin Default Color Button
+    if (resetBtn) {
+        resetBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            localStorage.removeItem("news_user_has_custom_colors");
+            localStorage.setItem("news_header_bg", adminHeader);
+            localStorage.setItem("news_footer_bg", adminFooter);
+            applyHeaderColor(adminHeader);
+            applyFooterColor(adminFooter);
+            if (headerColorPicker) headerColorPicker.value = adminHeader;
+            if (footerColorPicker) footerColorPicker.value = adminFooter;
         });
     }
 
@@ -1079,16 +1154,38 @@ function changeWebsiteLanguage(langCode) {
     if (!langCode) return;
     localStorage.setItem("news_preferred_lang", langCode);
 
+    // Synchronize all language dropdowns on page
+    const quickSelect = document.getElementById("quickLangSelect");
+    const mobileSelect = document.getElementById("mobileLangSelect");
+    if (quickSelect) quickSelect.value = langCode;
+    if (mobileSelect) mobileSelect.value = langCode;
+
+    // Highlight active chip in mobile menu
+    document.querySelectorAll(".mobile-lang-chip").forEach(chip => {
+        if (chip.getAttribute("data-lang") === langCode) {
+            chip.classList.add("active");
+        } else {
+            chip.classList.remove("active");
+        }
+    });
+
+    // Save cookie for PHP Language engine
+    document.cookie = "news4nepal_language=" + langCode + "; path=/; max-age=" + (365 * 24 * 3600);
+
+    // Save cookies for Google Translate engine
+    const host = window.location.hostname;
+    document.cookie = "googtrans=/auto/" + langCode + "; path=/;";
+    if (host && host !== 'localhost' && !host.match(/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/)) {
+        document.cookie = "googtrans=/auto/" + langCode + "; path=/; domain=" + host;
+    }
+
     // If Google Translate combo is available
     const select = document.querySelector(".goog-te-combo");
     if (select) {
         select.value = langCode;
         select.dispatchEvent(new Event("change"));
     } else {
-        // Fallback cookie for Google Translate
-        const domain = window.location.hostname;
-        document.cookie = "googtrans=/auto/" + langCode + "; path=/; domain=" + domain;
-        document.cookie = "googtrans=/auto/" + langCode + "; path=/;";
+        // Fallback: reload page with cookie set so Google Translate initializes with selected language
         location.reload();
     }
 }
@@ -1096,6 +1193,14 @@ function changeWebsiteLanguage(langCode) {
 // Google Translate Initialization
 window.googleTranslateElementInit = function () {
     if (window.google && window.google.translate) {
+        // Ensure translator container element exists in DOM
+        if (!document.getElementById("google_translate_element")) {
+            const wrap = document.createElement("div");
+            wrap.id = "google_translate_element";
+            wrap.style.display = "none";
+            document.body.appendChild(wrap);
+        }
+
         new window.google.translate.TranslateElement({
             pageLanguage: 'en',
             includedLanguages: 'en,ne,hi,es,fr,de,zh-CN,ja,ar',
@@ -1103,22 +1208,41 @@ window.googleTranslateElementInit = function () {
             autoDisplay: false
         }, 'google_translate_element');
 
-        // Apply saved language preference
+        // Apply saved language preference across topbar and mobile drawer
         const savedLang = localStorage.getItem("news_preferred_lang");
         if (savedLang) {
             const quickSelect = document.getElementById("quickLangSelect");
+            const mobileSelect = document.getElementById("mobileLangSelect");
             if (quickSelect) quickSelect.value = savedLang;
+            if (mobileSelect) mobileSelect.value = savedLang;
+
+            document.querySelectorAll(".mobile-lang-chip").forEach(chip => {
+                if (chip.getAttribute("data-lang") === savedLang) {
+                    chip.classList.add("active");
+                }
+            });
+
+            if (savedLang !== 'en') {
+                setTimeout(function () {
+                    const select = document.querySelector(".goog-te-combo");
+                    if (select && select.value !== savedLang) {
+                        select.value = savedLang;
+                        select.dispatchEvent(new Event("change"));
+                    }
+                }, 400);
+            }
         }
     }
 };
 
-// Auto-load Google Translate script dynamically
+// Auto-load Google Translate script dynamically with HTTPS
 (function loadGoogleTranslateScript() {
     if (!document.getElementById("google-translate-script")) {
         const s = document.createElement("script");
         s.id = "google-translate-script";
         s.type = "text/javascript";
-        s.src = "//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
+        s.async = true;
+        s.src = "https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
         document.head.appendChild(s);
     }
 })();

@@ -68,20 +68,30 @@ document.addEventListener("DOMContentLoaded", function () {
 
 async function loadDatabaseCategories() {
     const container = document.getElementById("databaseCategories");
-    if (!container) return;
+    const mobContainer = document.getElementById("mobileDatabaseCategories");
+    if (!container && !mobContainer) return;
     try {
         const response = await fetch("./backend/api/categories.php");
         if (!response.ok) return;
         const result = await response.json();
         if (!result.success || !Array.isArray(result.data)) return;
-        container.innerHTML = "";
+        if (container) container.innerHTML = "";
+        if (mobContainer) mobContainer.innerHTML = "";
         result.data.forEach(category => {
-            const link = document.createElement("a");
-            link.href = "category.php?slug=" + encodeURIComponent(category.slug);
-            link.className = "category-link";
-            link.dataset.category = category.slug;
-            link.textContent = category.name;
-            container.appendChild(link);
+            if (container) {
+                const link = document.createElement("a");
+                link.href = "category.php?slug=" + encodeURIComponent(category.slug);
+                link.className = "category-link";
+                link.dataset.category = category.slug;
+                link.textContent = category.name;
+                container.appendChild(link);
+            }
+            if (mobContainer) {
+                const mobLink = document.createElement("a");
+                mobLink.href = "category.php?slug=" + encodeURIComponent(category.slug);
+                mobLink.textContent = category.name;
+                mobContainer.appendChild(mobLink);
+            }
         });
     } catch (e) {
         console.error("Categories error:", e);

@@ -1,20 +1,33 @@
 <?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+require_once __DIR__ . '/../backend/include/settings_helper.php';
+require_once __DIR__ . '/language.php';
+
+$currentLanguage = Language::get();
+$siteSettings = SettingsStore::getAll();
+$headerColor = $siteSettings['header_color'] ?? '#27F56F';
+$footerColor = $siteSettings['footer_color'] ?? '#27F56F';
+$accentColor = $siteSettings['accent_color'] ?? '#e8231a';
+
 if (!isset($pageTitle)) {
-    $pageTitle = 'News4Nepal';
+    $pageTitle = $siteSettings['site_name'] ?? 'News4Nepal';
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?= htmlspecialchars($currentLanguage, ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8'); ?> | News4Nepal</title>
+    <title><?php echo htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8'); ?> | <?= htmlspecialchars($siteSettings['site_name'] ?? 'News4Nepal', ENT_QUOTES, 'UTF-8') ?></title>
     <link rel="stylesheet" href="assets/css/style.css">
+    <?php SettingsStore::renderThemeHead(); ?>
 </head>
 <body>
 
     <!-- ================================
-         UTILITY TOPBAR
+         UTILITY TOPBAR (Responsive)
     ================================= -->
     <div class="news-utility-bar">
         <div class="news-utility-left">
@@ -31,6 +44,23 @@ if (!isset($pageTitle)) {
         </div>
 
         <div class="news-utility-right">
+            <!-- Multi-Language Translator Dropdown -->
+            <div class="utility-item utility-lang-wrap" title="Translate Website Language">
+                <span class="lang-icon">🌐</span>
+                <div id="google_translate_element" class="lang-google-widget"></div>
+                <select id="quickLangSelect" class="utility-lang-dropdown" title="Select Website Language" onchange="changeWebsiteLanguage(this.value)">
+                    <option value="en">English</option>
+                    <option value="ne">नेपाली (Nepali)</option>
+                    <option value="hi">हिन्दी (Hindi)</option>
+                    <option value="es">Español</option>
+                    <option value="fr">Français</option>
+                    <option value="de">Deutsch</option>
+                    <option value="zh-CN">中文 (Chinese)</option>
+                    <option value="ja">日本語 (Japanese)</option>
+                    <option value="ar">العربية (Arabic)</option>
+                </select>
+            </div>
+
             <div class="utility-item utility-stock-wrap">
                 <span>📈 <strong>NEPSE</strong> 2,684.50 <span class="utility-stock-tag up">+18.25 (+0.68%)</span></span>
                 <span style="opacity:0.3; margin:0 4px;">|</span>
@@ -49,10 +79,10 @@ if (!isset($pageTitle)) {
     ================================= -->
     <header class="main-header">
         <div class="logo">
-            <a href="index.php"><img src="assets/images/logo.png" alt="News4Nepal"></a>
+            <a href="index.php"><img src="assets/images/logo.png" alt="<?= htmlspecialchars($siteSettings['site_name'] ?? 'News4Nepal', ENT_QUOTES, 'UTF-8') ?>"></a>
         </div>
 
-        <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open Navigation Menu" title="Menu">☰</button>
 
         <nav class="navigation" id="mainNavigation">
             <a href="index.php#home" class="category-link" data-category="all">Home</a>
@@ -87,14 +117,14 @@ if (!isset($pageTitle)) {
                     <div class="custom-color-row">
                         <span>Header Color</span>
                         <div class="custom-color-input-wrap">
-                            <input type="color" id="headerColorPicker" class="theme-native-color-picker" value="#27F56F" title="Choose custom header color">
+                            <input type="color" id="headerColorPicker" class="theme-native-color-picker" value="<?= htmlspecialchars($headerColor) ?>" title="Choose custom header color">
                         </div>
                     </div>
 
                     <div class="custom-color-row">
                         <span>Footer Color</span>
                         <div class="custom-color-input-wrap">
-                            <input type="color" id="footerColorPicker" class="theme-native-color-picker" value="#27F56F" title="Choose custom footer color">
+                            <input type="color" id="footerColorPicker" class="theme-native-color-picker" value="<?= htmlspecialchars($footerColor) ?>" title="Choose custom footer color">
                         </div>
                     </div>
 
@@ -111,6 +141,8 @@ if (!isset($pageTitle)) {
                         <span>🌙 Dark Mode</span>
                         <div class="dark-toggle-switch" id="darkModeToggle" title="Toggle Dark/Light Mode"></div>
                     </div>
+
+                    <button type="button" id="resetToAdminThemeBtn" class="reset-admin-theme-btn" title="Reset custom colors to admin default">↺ Reset to Default Color</button>
                 </div>
             </div>
 
@@ -124,28 +156,80 @@ if (!isset($pageTitle)) {
     <!-- Back to Top Button -->
     <button class="back-to-top" id="backToTopBtn" title="Back to top">↑</button>
 
-    <!-- MOBILE MENU -->
+    <!-- Backdrop Overlay for Mobile Menu -->
+    <div class="mobile-menu-backdrop" id="mobileMenuBackdrop"></div>
+
+    <!-- MOBILE MENU (Fully Responsive for Android and Mobile) -->
     <div class="mobile-menu" id="mobileMenu">
         <div class="mobile-menu-header">
-            <span>MENU</span>
-            <button id="mobileMenuClose">✕</button>
+            <span>MENU &bull; NEWS4NEPAL</span>
+            <button id="mobileMenuClose" aria-label="Close Navigation Menu">✕</button>
         </div>
+
+        <!-- Search inside Mobile Menu -->
+        <div class="mobile-menu-search">
+            <form action="search.php" method="get" style="display:flex; width:100%; gap:6px;">
+                <input type="text" name="q" placeholder="Search news, topics..." required>
+                <button type="submit">🔍</button>
+            </form>
+        </div>
+
+        <!-- Multi-Language Translator for Android & Mobile -->
+        <div class="mobile-menu-section mobile-lang-section">
+            <div class="mobile-menu-section-title">🌐 Language / भाषा परिवर्तन</div>
+            <div class="mobile-lang-select-wrap">
+                <select id="mobileLangSelect" class="mobile-lang-dropdown" onchange="changeWebsiteLanguage(this.value)">
+                    <option value="en">English (English)</option>
+                    <option value="ne">नेपाली (Nepali)</option>
+                    <option value="hi">हिन्दी (Hindi)</option>
+                    <option value="es">Español (Spanish)</option>
+                    <option value="fr">Français (French)</option>
+                    <option value="de">Deutsch (German)</option>
+                    <option value="zh-CN">中文 (Chinese)</option>
+                    <option value="ja">日本語 (Japanese)</option>
+                    <option value="ar">العربية (Arabic)</option>
+                </select>
+            </div>
+            <div class="mobile-lang-chips">
+                <button type="button" class="mobile-lang-chip" data-lang="en" onclick="changeWebsiteLanguage('en')">English</button>
+                <button type="button" class="mobile-lang-chip" data-lang="ne" onclick="changeWebsiteLanguage('ne')">नेपाली</button>
+                <button type="button" class="mobile-lang-chip" data-lang="hi" onclick="changeWebsiteLanguage('hi')">हिन्दी</button>
+                <button type="button" class="mobile-lang-chip" data-lang="es" onclick="changeWebsiteLanguage('es')">Español</button>
+                <button type="button" class="mobile-lang-chip" data-lang="zh-CN" onclick="changeWebsiteLanguage('zh-CN')">中文</button>
+            </div>
+        </div>
+
+        <!-- Navigation Links -->
         <nav>
+            <div class="mobile-menu-section-title">📰 Sections & Pages</div>
             <a href="index.php#home">Home</a>
-            <a href="index.php#latest">Latest</a>
+            <a href="index.php#latest">Latest Stories</a>
+            <a href="index.php#headlines">Headlines</a>
+            <a href="careers.php">Careers & Jobs</a>
             <a href="category.php?slug=politics">Politics</a>
             <a href="category.php?slug=nepal">Nepal</a>
             <a href="category.php?slug=world">World</a>
             <a href="category.php?slug=business">Business</a>
             <a href="category.php?slug=technology">Technology</a>
             <a href="category.php?slug=sports">Sports</a>
+            <div id="mobileDatabaseCategories"></div>
+            <a href="about.php">About Us</a>
+            <a href="contact.php">Contact & Tips</a>
         </nav>
+
+        <!-- Quick Theme Switch in Mobile Menu -->
+        <div class="mobile-menu-section" style="padding-top:12px; border-top:1px solid rgba(255,255,255,0.1);">
+            <div class="mobile-menu-section-title">🎨 Appearance</div>
+            <button type="button" class="mobile-menu-theme-btn" id="mobileDarkToggleBtn" style="width:100%; padding:10px; background:#1e293b; color:#fff; border:1px solid #334155; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer;">
+                🌙 Toggle Dark / Light Mode
+            </button>
+        </div>
     </div>
 
     <!-- SEARCH PANEL -->
     <div class="search-panel" id="searchPanel">
         <div class="search-container">
-            <input type="text" id="searchInput" placeholder="Search news...">
+            <input type="text" id="searchInput" placeholder="Search news stories, topics, reporters...">
             <button id="searchClose">✕</button>
         </div>
         <div class="search-results" id="searchResults"></div>
