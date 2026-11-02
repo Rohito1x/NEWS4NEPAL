@@ -54,6 +54,12 @@ return [
         'from_name' => 'News4Nepal',
     ],
 
+    'facebook' => [
+        'page_id' => getenv('FB_PAGE_ID') ?: '',
+        'page_access_token' => getenv('FB_PAGE_ACCESS_TOKEN') ?: '',
+        'api_version' => getenv('FB_API_VERSION') ?: 'v19.0',
+    ],
+
     'security' => [
         'password_algorithm' => defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT,
         'session_lifetime' => 7200,

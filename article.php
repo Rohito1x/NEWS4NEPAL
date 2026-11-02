@@ -10,6 +10,80 @@ $siteSettings = SettingsStore::getAll();
 $headerColor = $siteSettings['header_color'] ?? '#27F56F';
 $footerColor = $siteSettings['footer_color'] ?? '#27F56F';
 $accentColor = $siteSettings['accent_color'] ?? '#e8231a';
+
+// Database & App configuration for server-side SEO & Open Graph tags
+require_once __DIR__ . '/backend/config/database.php';
+$appConfig = require __DIR__ . '/backend/config/app.php';
+Database::init($appConfig['database']);
+$pdo = Database::getConnection(false);
+
+$siteName = $siteSettings['site_name'] ?? ($appConfig['app']['name'] ?? 'News4Nepal');
+$siteUrl = rtrim($appConfig['app']['url'] ?? '', '/');
+if (empty($siteUrl)) {
+    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https://' : 'http://';
+    $siteUrl = $scheme . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+}
+
+// Fetch Article metadata for server-side dynamic Open Graph (OG) & SEO tags
+$slugParam = trim($_GET['slug'] ?? '');
+$idParam   = trim($_GET['id'] ?? '');
+$ogArticle = null;
+
+if ($pdo && (!empty($slugParam) || !empty($idParam))) {
+    try {
+        if (!empty($slugParam)) {
+            $ogStmt = $pdo->prepare("SELECT id, title, subtitle, slug, excerpt, content, featured_image, og_image, meta_title, meta_description, published_at FROM news WHERE slug = ? LIMIT 1");
+            $ogStmt->execute([$slugParam]);
+            $ogArticle = $ogStmt->fetch();
+        } elseif (!empty($idParam)) {
+            $ogStmt = $pdo->prepare("SELECT id, title, subtitle, slug, excerpt, content, featured_image, og_image, meta_title, meta_description, published_at FROM news WHERE id = ? LIMIT 1");
+            $ogStmt->execute([$idParam]);
+            $ogArticle = $ogStmt->fetch();
+        }
+    } catch (\Throwable $e) {
+        $ogArticle = null;
+    }
+}
+
+if ($ogArticle) {
+    // 1. og:title -> Article Headline
+    $ogHeadline = !empty($ogArticle['meta_title']) ? $ogArticle['meta_title'] : $ogArticle['title'];
+    $pageTitle = $ogHeadline . ' | ' . $siteName;
+
+    // 2. og:description -> Article Summary / Subheadline
+    $rawDesc = !empty($ogArticle['meta_description'])
+        ? $ogArticle['meta_description']
+        : (!empty($ogArticle['excerpt'])
+            ? $ogArticle['excerpt']
+            : (!empty($ogArticle['subtitle']) ? $ogArticle['subtitle'] : strip_tags($ogArticle['content'])));
+    $ogDescription = mb_strimwidth(trim(preg_replace('/\s+/', ' ', strip_tags($rawDesc))), 0, 200, '...');
+
+    // 3. og:url -> Canonical link to the article
+    $canonicalSlug = !empty($ogArticle['slug']) ? $ogArticle['slug'] : $slugParam;
+    $canonicalUrl  = $siteUrl . '/article.php?slug=' . urlencode($canonicalSlug);
+
+    // 4. og:image -> Absolute URL of Featured Image
+    $rawImage = !empty($ogArticle['og_image']) ? $ogArticle['og_image'] : $ogArticle['featured_image'];
+    if (!empty($rawImage)) {
+        if (preg_match('#^https?://#i', $rawImage)) {
+            $ogImage = $rawImage;
+        } else {
+            $ogImage = $siteUrl . '/' . ltrim($rawImage, '/');
+        }
+    } else {
+        $ogImage = $siteUrl . '/assets/images/logo.png';
+    }
+
+    // 5. og:type -> article
+    $ogType = 'article';
+} else {
+    $pageTitle     = 'Article | ' . $siteName;
+    $ogHeadline    = 'News4Nepal - Independent Journalism';
+    $ogDescription = $siteSettings['site_tagline'] ?? 'Independent journalism with bold storytelling.';
+    $canonicalUrl  = $siteUrl . '/article.php' . (!empty($slugParam) ? '?slug=' . urlencode($slugParam) : '');
+    $ogImage       = $siteUrl . '/assets/images/logo.png';
+    $ogType        = 'website';
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -21,7 +95,26 @@ $accentColor = $siteSettings['accent_color'] ?? '#e8231a';
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>Article | News4Nepal</title>
+    <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></title>
+    <link rel="canonical" href="<?= htmlspecialchars($canonicalUrl, ENT_QUOTES, 'UTF-8') ?>">
+
+    <!-- Open Graph (OG) Meta Tags for Meta / Facebook Graph API Crawlers -->
+    <meta property="og:site_name" content="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?>">
+    <meta property="og:type" content="<?= htmlspecialchars($ogType, ENT_QUOTES, 'UTF-8') ?>">
+    <meta property="og:title" content="<?= htmlspecialchars($ogHeadline, ENT_QUOTES, 'UTF-8') ?>">
+    <meta property="og:description" content="<?= htmlspecialchars($ogDescription, ENT_QUOTES, 'UTF-8') ?>">
+    <meta property="og:url" content="<?= htmlspecialchars($canonicalUrl, ENT_QUOTES, 'UTF-8') ?>">
+    <meta property="og:image" content="<?= htmlspecialchars($ogImage, ENT_QUOTES, 'UTF-8') ?>">
+    <meta property="og:image:alt" content="<?= htmlspecialchars($ogHeadline, ENT_QUOTES, 'UTF-8') ?>">
+
+    <!-- Twitter Card Meta Tags -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<?= htmlspecialchars($ogHeadline, ENT_QUOTES, 'UTF-8') ?>">
+    <meta name="twitter:description" content="<?= htmlspecialchars($ogDescription, ENT_QUOTES, 'UTF-8') ?>">
+    <meta name="twitter:image" content="<?= htmlspecialchars($ogImage, ENT_QUOTES, 'UTF-8') ?>">
+<?php if ($ogArticle && !empty($ogArticle['published_at'])): ?>
+    <meta property="article:published_time" content="<?= date('c', strtotime($ogArticle['published_at'])) ?>">
+<?php endif; ?>
 
     <link rel="stylesheet"
           href="assets/css/style.css">

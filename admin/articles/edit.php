@@ -221,6 +221,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $pdo->commit();
 
+            // Hook: Facebook Page Auto-Post
+            // Rule: Only post when article is published for the first time (avoid re-posting on edits),
+            // unless the administrator explicitly checked 'repost_to_facebook'.
+            $wasAlreadyPublished = ($article['status'] === 'published');
+            $hasExistingFbPost   = !empty($article['fb_post_id']);
+            $isFirstTimePublish  = ($status === 'published' && (!$wasAlreadyPublished || !$hasExistingFbPost));
+            $explicitRepost      = !empty($_POST['repost_to_facebook']) && ($status === 'published');
+
+            if ($isFirstTimePublish || $explicitRepost) {
+                try {
+                    require_once __DIR__ . '/../../backend/include/facebook_helper.php';
+                    $articleUrl = rtrim($siteRoot, '/') . '/article.php?slug=' . urlencode($slug);
+                    $fbMessage  = $title . (!empty($subtitle) ? "\n\n" . $subtitle : '');
+
+                    $fbResult = publish_to_facebook_page($fbMessage, $articleUrl);
+                    if (!empty($fbResult['success']) && !empty($fbResult['post_id'])) {
+                        $fbStmt = $pdo->prepare("UPDATE news SET fb_post_id = ?, fb_posted_at = NOW() WHERE id = ?");
+                        $fbStmt->execute([$fbResult['post_id'], $id]);
+                    } else {
+                        error_log("[Facebook Auto-Post] Error on article ID {$id}: " . ($fbResult['error'] ?? 'Unknown error'));
+                    }
+                } catch (\Throwable $fbEx) {
+                    error_log("[Facebook Auto-Post] Exception on article ID {$id}: " . $fbEx->getMessage());
+                }
+            }
+
             Auth::log('update_article', 'news', $id, null, ['title' => $title, 'status' => $status]);
             $_SESSION['flash'] = ['type' => 'success', 'message' => 'Article updated successfully.'];
             header('Location: edit.php?id=' . $id);
@@ -348,6 +374,31 @@ if ($article['category_id']) {
                         <label class="input-label">Publish Date (Override)</label>
                         <input name="publish_date" type="datetime-local" class="input"
                                value="<?= $article['published_at'] ? date('Y-m-d\TH:i', strtotime($article['published_at'])) : '' ?>">
+                    </div>
+
+                    <!-- Facebook Page Auto-Post Status -->
+                    <div class="pt-3 border-t border-slate-700/60 mt-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-slate-300">Facebook Auto-Publish</span>
+                            <?php if (!empty($article['fb_post_id'])): ?>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Posted</span>
+                            <?php else: ?>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-700 text-slate-400">Not Posted</span>
+                            <?php endif; ?>
+                        </div>
+                        <?php if (!empty($article['fb_post_id'])): ?>
+                            <p class="text-[11px] text-slate-400 mt-1 font-mono break-all">
+                                ID: <?= htmlspecialchars($article['fb_post_id']) ?>
+                            </p>
+                            <label class="flex items-center gap-2 text-xs text-blue-400 mt-2 cursor-pointer">
+                                <input type="checkbox" name="repost_to_facebook" value="1" class="rounded border-slate-600 bg-slate-800 text-blue-500 focus:ring-blue-500">
+                                Re-publish to Facebook Page
+                            </label>
+                        <?php else: ?>
+                            <p class="text-[11px] text-slate-400 mt-1">
+                                Will automatically post to Facebook when status is changed to Published.
+                            </p>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>

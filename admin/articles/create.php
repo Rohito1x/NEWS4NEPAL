@@ -117,6 +117,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $pdo->commit();
 
+            // Auto-post to Facebook Page if published upon creation
+            if ($status === 'published' && (!isset($_POST['post_to_facebook']) || $_POST['post_to_facebook'] == '1')) {
+                try {
+                    require_once __DIR__ . '/../../backend/include/facebook_helper.php';
+                    $articleUrl = rtrim($siteRoot, '/') . '/article.php?slug=' . urlencode($slug);
+                    $fbMessage = $title . (!empty($subtitle) ? "\n\n" . $subtitle : '');
+
+                    $fbResult = publish_to_facebook_page($fbMessage, $articleUrl);
+                    if (!empty($fbResult['success']) && !empty($fbResult['post_id'])) {
+                        $fbStmt = $pdo->prepare("UPDATE news SET fb_post_id = ?, fb_posted_at = NOW() WHERE id = ?");
+                        $fbStmt->execute([$fbResult['post_id'], $id]);
+                    } else {
+                        error_log("[Facebook Auto-Post] Error on article ID {$id}: " . ($fbResult['error'] ?? 'Unknown error'));
+                    }
+                } catch (\Throwable $fbEx) {
+                    error_log("[Facebook Auto-Post] Exception on article ID {$id}: " . $fbEx->getMessage());
+                }
+            }
+
             Auth::log('create_article', 'news', $id, null, ['title' => $title, 'status' => $status]);
             $_SESSION['flash'] = ['type' => 'success', 'message' => 'Article created successfully.'];
             header('Location: edit.php?id=' . $id);
@@ -327,6 +346,9 @@ $positions = $pdo->query("SELECT id, name, slug FROM publish_positions ORDER BY 
                     </label>
                     <label class="flex items-center gap-3 text-sm text-slate-400 cursor-pointer">
                         <input type="checkbox" name="allow_comments" value="1" checked class="rounded border-slate-600 bg-slate-800 text-brand-600 focus:ring-brand-500"> Allow Comments
+                    </label>
+                    <label class="flex items-center gap-3 text-sm text-blue-400 cursor-pointer pt-2 border-t border-slate-700/60">
+                        <input type="checkbox" name="post_to_facebook" value="1" checked class="rounded border-slate-600 bg-slate-800 text-blue-500 focus:ring-blue-500"> Auto-post to Facebook Page
                     </label>
                 </div>
             </div>
