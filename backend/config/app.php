@@ -31,7 +31,7 @@ return [
         'tagline' => 'Independent journalism with bold storytelling.',
         'url' => getenv('APP_URL') ?: $dynamicUrl,
         'timezone' => 'Asia/Kathmandu',
-        'language' => 'en',
+        'language' => 'ne',
         'debug' => getenv('APP_DEBUG') === 'true',
     ],
 

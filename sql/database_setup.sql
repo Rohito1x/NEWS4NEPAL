@@ -397,7 +397,7 @@ INSERT INTO settings (`key`, `value`, `group`) VALUES
 ('site_tagline', 'Independent journalism with bold storytelling.', 'general'),
 ('site_email', 'noreply@swatantrapost.com', 'general'),
 ('site_timezone', 'Asia/Kathmandu', 'general'),
-('site_language', 'en', 'general'),
+('site_language', 'ne', 'general'),
 ('seo_meta_title', 'SwatantraPost | Independent News', 'seo'),
 ('seo_meta_description', 'SwatantraPost brings you independent journalism with bold storytelling from Nepal and around the world.', 'seo'),
 ('seo_og_image', '', 'seo'),
