@@ -780,7 +780,6 @@ document.addEventListener(
 
         loadPoll();
         initThemeManager();
-        syncLanguageUI(getEffectiveWebsiteLanguage());
         initScrollAnimations();
         initLiveClock();
         initBreakingTicker();
@@ -1151,41 +1150,17 @@ function initNewsletterForm() {
 /* =================================
    MULTI-LANGUAGE TRANSLATOR ENGINE
 ================================= */
-function getEffectiveWebsiteLanguage() {
-    const adminDefault = (window.SITE_SETTINGS && window.SITE_SETTINGS.siteLanguage)
-        ? window.SITE_SETTINGS.siteLanguage
-        : "ne";
-
-    if (window.SITE_EFFECTIVE_LANGUAGE) {
-        return window.SITE_EFFECTIVE_LANGUAGE;
-    }
-
-    const lastAdminLang = localStorage.getItem("news_admin_default_lang");
-    const userHasCustomLang = localStorage.getItem("news_user_has_custom_lang") === "true";
-    const savedLang = localStorage.getItem("news_preferred_lang");
-
-    if (lastAdminLang !== adminDefault) {
-        localStorage.setItem("news_admin_default_lang", adminDefault);
-        localStorage.setItem("news_preferred_lang", adminDefault);
-        localStorage.removeItem("news_user_has_custom_lang");
-        return adminDefault;
-    }
-
-    if (userHasCustomLang && savedLang) {
-        return savedLang;
-    }
-
-    return savedLang || adminDefault;
-}
-
-function syncLanguageUI(langCode) {
+function changeWebsiteLanguage(langCode) {
     if (!langCode) return;
+    localStorage.setItem("news_preferred_lang", langCode);
 
+    // Synchronize all language dropdowns on page
     const quickSelect = document.getElementById("quickLangSelect");
     const mobileSelect = document.getElementById("mobileLangSelect");
     if (quickSelect) quickSelect.value = langCode;
     if (mobileSelect) mobileSelect.value = langCode;
 
+    // Highlight active chip in mobile menu
     document.querySelectorAll(".mobile-lang-chip").forEach(chip => {
         if (chip.getAttribute("data-lang") === langCode) {
             chip.classList.add("active");
@@ -1193,98 +1168,69 @@ function syncLanguageUI(langCode) {
             chip.classList.remove("active");
         }
     });
-}
-
-function setGoogTransCookie(langCode) {
-    const host = window.location.hostname;
-    const isNamedHost = host && host !== "localhost" && !host.match(/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/);
-
-    if (!langCode || langCode === "en") {
-        document.cookie = "googtrans=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
-        if (isNamedHost) {
-            document.cookie = "googtrans=; path=/; domain=" + host + "; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
-            document.cookie = "googtrans=; path=/; domain=." + host + "; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
-        }
-        return;
-    }
-
-    const cookieVal = "/en/" + langCode;
-    document.cookie = "googtrans=" + cookieVal + "; path=/;";
-    if (isNamedHost) {
-        document.cookie = "googtrans=" + cookieVal + "; path=/; domain=" + host + ";";
-        document.cookie = "googtrans=" + cookieVal + "; path=/; domain=." + host + ";";
-    }
-}
-
-function changeWebsiteLanguage(langCode) {
-    if (!langCode) return;
-    localStorage.setItem("news_preferred_lang", langCode);
-    localStorage.setItem("news_user_has_custom_lang", "true");
-    window.SITE_EFFECTIVE_LANGUAGE = langCode;
-
-    syncLanguageUI(langCode);
 
     // Save cookie for PHP Language engine
-    document.cookie = "news4nepal_language=" + encodeURIComponent(langCode) + "; path=/; max-age=" + (365 * 24 * 3600);
+    document.cookie = "news4nepal_language=" + langCode + "; path=/; max-age=" + (365 * 24 * 3600);
 
-    // Save or clear cookies for Google Translate engine
-    setGoogTransCookie(langCode);
-
-    // Reload when switching to/from English or Nepali so PHP server-side Language::t() and Google Translate stay synced
-    const currentHtmlLang = (document.documentElement.getAttribute("lang") || "").toLowerCase();
-    if (langCode === "en" || langCode === "ne" || currentHtmlLang === "ne") {
-        location.reload();
-        return;
+    // Save cookies for Google Translate engine
+    const host = window.location.hostname;
+    document.cookie = "googtrans=/auto/" + langCode + "; path=/;";
+    if (host && host !== 'localhost' && !host.match(/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/)) {
+        document.cookie = "googtrans=/auto/" + langCode + "; path=/; domain=" + host;
     }
 
+    // If Google Translate combo is available
     const select = document.querySelector(".goog-te-combo");
     if (select) {
         select.value = langCode;
         select.dispatchEvent(new Event("change"));
     } else {
+        // Fallback: reload page with cookie set so Google Translate initializes with selected language
         location.reload();
     }
 }
 
-// Ensure Google Translate cookie matches effective/default language before loading script
-setGoogTransCookie(getEffectiveWebsiteLanguage());
-
 // Google Translate Initialization
 window.googleTranslateElementInit = function () {
     if (window.google && window.google.translate) {
+        // Ensure translator container element exists in DOM
         if (!document.getElementById("google_translate_element")) {
             const wrap = document.createElement("div");
             wrap.id = "google_translate_element";
-            wrap.className = "lang-google-widget";
+            wrap.style.display = "none";
             document.body.appendChild(wrap);
         }
 
         new window.google.translate.TranslateElement({
-            pageLanguage: "en",
-            includedLanguages: "en,ne,hi,es,fr,de,zh-CN,ja,ar",
+            pageLanguage: 'en',
+            includedLanguages: 'en,ne,hi,es,fr,de,zh-CN,ja,ar',
+            layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE,
             autoDisplay: false
-        }, "google_translate_element");
+        }, 'google_translate_element');
 
-        const effectiveLang = getEffectiveWebsiteLanguage();
-        syncLanguageUI(effectiveLang);
+        // Apply saved language preference across topbar and mobile drawer
+        const savedLang = localStorage.getItem("news_preferred_lang");
+        if (savedLang) {
+            const quickSelect = document.getElementById("quickLangSelect");
+            const mobileSelect = document.getElementById("mobileLangSelect");
+            if (quickSelect) quickSelect.value = savedLang;
+            if (mobileSelect) mobileSelect.value = savedLang;
 
-        if (effectiveLang && effectiveLang !== "en") {
-            let attempts = 0;
-            const applyGoogleTranslation = function () {
-                const select = document.querySelector(".goog-te-combo");
-                if (select) {
-                    if (select.value !== effectiveLang) {
-                        select.value = effectiveLang;
+            document.querySelectorAll(".mobile-lang-chip").forEach(chip => {
+                if (chip.getAttribute("data-lang") === savedLang) {
+                    chip.classList.add("active");
+                }
+            });
+
+            if (savedLang !== 'en') {
+                setTimeout(function () {
+                    const select = document.querySelector(".goog-te-combo");
+                    if (select && select.value !== savedLang) {
+                        select.value = savedLang;
                         select.dispatchEvent(new Event("change"));
                     }
-                    return;
-                }
-                attempts += 1;
-                if (attempts < 10) {
-                    setTimeout(applyGoogleTranslation, 250);
-                }
-            };
-            setTimeout(applyGoogleTranslation, 200);
+                }, 400);
+            }
         }
     }
 };

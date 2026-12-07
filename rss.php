@@ -2,10 +2,8 @@
 header('Content-Type: application/rss+xml; charset=utf-8');
 
 require_once __DIR__ . '/backend/config/database.php';
-require_once __DIR__ . '/backend/include/settings_helper.php';
 $config = require __DIR__ . '/backend/config/app.php';
 Database::init($config['database']);
-$rssLang = (SettingsStore::get('site_language', 'ne') === 'ne') ? 'ne' : 'en-us';
 
 $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https://' : 'http://';
 $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
@@ -44,7 +42,7 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
     <title>News4Nepal - Fearless &amp; Independent Journalism</title>
     <link><?= htmlspecialchars($baseUrl . '/', ENT_XML1, 'UTF-8') ?></link>
     <description>Authoritative, real-time reporting from Nepal and around the globe covering politics, economy, tech, culture, and investigative investigations.</description>
-    <language><?= htmlspecialchars($rssLang, ENT_XML1, 'UTF-8') ?></language>
+    <language>en-us</language>
     <lastBuildDate><?= $lastBuildDate ?></lastBuildDate>
     <atom:link href="<?= htmlspecialchars($baseUrl . '/rss.php', ENT_XML1, 'UTF-8') ?>" rel="self" type="application/rss+xml" />
     <image>

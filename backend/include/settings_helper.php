@@ -18,7 +18,7 @@ class SettingsStore
             'accent_color' => '#e8231a',
             'site_name' => 'News4Nepal',
             'site_tagline' => 'Independent journalism with bold storytelling.',
-            'site_language' => 'ne',
+            'site_language' => 'en',
             'enable_breaking_news' => '1',
             'enable_live_badge' => '1',
             'site_logo_url' => 'assets/images/logo.png',
@@ -130,10 +130,6 @@ class SettingsStore
         $headerColor = $all['header_color'] ?? '#27F56F';
         $footerColor = $all['footer_color'] ?? '#27F56F';
         $accentColor = $all['accent_color'] ?? '#e8231a';
-        $siteLanguage = strtolower(trim((string)($all['site_language'] ?? 'ne')));
-        if (!in_array($siteLanguage, ['en', 'ne'], true)) {
-            $siteLanguage = 'ne';
-        }
         ?>
     <!-- Admin Configured Default Appearance Theme -->
     <style id="site-theme-custom-vars">
@@ -154,72 +150,8 @@ class SettingsStore
             headerColor: <?= json_encode($headerColor) ?>,
             footerColor: <?= json_encode($footerColor) ?>,
             accentColor: <?= json_encode($accentColor) ?>,
-            siteName: <?= json_encode($all['site_name'] ?? 'News4Nepal') ?>,
-            siteLanguage: <?= json_encode($siteLanguage) ?>
+            siteName: <?= json_encode($all['site_name'] ?? 'News4Nepal') ?>
         };
-        (function syncDefaultLanguage() {
-            var adminLang = (window.SITE_SETTINGS && window.SITE_SETTINGS.siteLanguage) ? window.SITE_SETTINGS.siteLanguage : 'ne';
-            var lastAdminLang = null;
-            var userHasCustomLang = false;
-            var preferredLang = null;
-            try {
-                lastAdminLang = localStorage.getItem('news_admin_default_lang');
-                userHasCustomLang = localStorage.getItem('news_user_has_custom_lang') === 'true';
-                preferredLang = localStorage.getItem('news_preferred_lang');
-            } catch (e) {}
-
-            var urlParams = new URLSearchParams(window.location.search);
-            var urlLang = urlParams.get('lang');
-            if (urlLang) {
-                preferredLang = urlLang;
-                userHasCustomLang = true;
-                try {
-                    localStorage.setItem('news_preferred_lang', urlLang);
-                    localStorage.setItem('news_user_has_custom_lang', 'true');
-                } catch (e) {}
-            }
-
-            var effectiveLang = adminLang;
-            if (lastAdminLang !== adminLang) {
-                effectiveLang = urlLang || adminLang;
-                try {
-                    localStorage.setItem('news_admin_default_lang', adminLang);
-                    localStorage.setItem('news_preferred_lang', effectiveLang);
-                    if (!urlLang) {
-                        localStorage.removeItem('news_user_has_custom_lang');
-                    }
-                } catch (e) {}
-            } else if (userHasCustomLang && preferredLang) {
-                effectiveLang = preferredLang;
-            } else if (preferredLang) {
-                effectiveLang = preferredLang;
-            } else {
-                effectiveLang = adminLang;
-                try {
-                    localStorage.setItem('news_preferred_lang', effectiveLang);
-                } catch (e) {}
-            }
-
-            window.SITE_EFFECTIVE_LANGUAGE = effectiveLang;
-
-            var maxAge = 365 * 24 * 3600;
-            document.cookie = 'news4nepal_language=' + encodeURIComponent(effectiveLang) + '; path=/; max-age=' + maxAge;
-
-            var host = window.location.hostname;
-            if (effectiveLang === 'en') {
-                document.cookie = 'googtrans=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;';
-                if (host && host !== 'localhost' && !host.match(/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/)) {
-                    document.cookie = 'googtrans=; path=/; domain=' + host + '; expires=Thu, 01 Jan 1970 00:00:00 UTC;';
-                    document.cookie = 'googtrans=; path=/; domain=.' + host + '; expires=Thu, 01 Jan 1970 00:00:00 UTC;';
-                }
-            } else {
-                document.cookie = 'googtrans=/en/' + effectiveLang + '; path=/;';
-                if (host && host !== 'localhost' && !host.match(/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/)) {
-                    document.cookie = 'googtrans=/en/' + effectiveLang + '; path=/; domain=' + host + ';';
-                    document.cookie = 'googtrans=/en/' + effectiveLang + '; path=/; domain=.' + host + ';';
-                }
-            }
-        })();
     </script>
         <?php
     }

@@ -2,11 +2,10 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-require_once __DIR__ . '/backend/include/settings_helper.php';
 require_once __DIR__ . '/includes/language.php';
+require_once __DIR__ . '/backend/include/settings_helper.php';
 
 $currentLanguage = Language::get();
-$translatorLanguage = Language::getTranslatorLanguage();
 $siteSettings = SettingsStore::getAll();
 $headerColor = $siteSettings['header_color'] ?? '#27F56F';
 $footerColor = $siteSettings['footer_color'] ?? '#27F56F';
@@ -87,7 +86,7 @@ if ($ogArticle) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="<?= htmlspecialchars($translatorLanguage, ENT_QUOTES, 'UTF-8') ?>">
+<html lang="en">
 
 <head>
 
@@ -148,15 +147,15 @@ if ($ogArticle) {
             <span class="lang-icon">🌐</span>
             <div id="google_translate_element" class="lang-google-widget"></div>
             <select id="quickLangSelect" class="utility-lang-dropdown" title="Select Website Language" onchange="changeWebsiteLanguage(this.value)">
-                <?= Language::renderOptions($translatorLanguage, false) ?>
-
-
-
-
-
-
-
-
+                <option value="en">English</option>
+                <option value="ne">नेपाली (Nepali)</option>
+                <option value="hi">हिन्दी (Hindi)</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+                <option value="zh-CN">中文 (Chinese)</option>
+                <option value="ja">日本語 (Japanese)</option>
+                <option value="ar">العربية (Arabic)</option>
             </select>
         </div>
 
@@ -194,26 +193,26 @@ if ($ogArticle) {
 
     <nav class="navigation">
 
-        <a href="index.php"><?= htmlspecialchars(Language::t('home')) ?></a>
+        <a href="index.php">Home</a>
 
         <a href="index.php#latest">
-            <?= htmlspecialchars(Language::t('latest')) ?>
+            Latest
         </a>
 
         <a href="careers.php">
-            <?= htmlspecialchars(Language::t('careers')) ?>
+            Careers
         </a>
 
         <a href="index.php#politics">
-            <?= htmlspecialchars(Language::t('politics')) ?>
+            Politics
         </a>
 
         <a href="index.php#business">
-            <?= htmlspecialchars(Language::t('business')) ?>
+            Business
         </a>
 
         <a href="index.php#technology">
-            <?= htmlspecialchars(Language::t('technology')) ?>
+            Technology
         </a>
 
     </nav>
@@ -225,7 +224,7 @@ if ($ogArticle) {
 
             <span class="live-dot"></span>
 
-            <?= htmlspecialchars(Language::t('live')) ?>
+            LIVE
         </span>
 
         <!-- THEME SWITCHER -->
@@ -325,32 +324,40 @@ if ($ogArticle) {
         <div class="mobile-menu-section-title">🌐 Language / भाषा परिवर्तन</div>
         <div class="mobile-lang-select-wrap">
             <select id="mobileLangSelect" class="mobile-lang-dropdown" onchange="changeWebsiteLanguage(this.value)">
-                <?= Language::renderOptions($translatorLanguage, true) ?>
+                <option value="en">English (English)</option>
+                <option value="ne">नेपाली (Nepali)</option>
+                <option value="hi">हिन्दी (Hindi)</option>
+                <option value="es">Español (Spanish)</option>
+                <option value="fr">Français (French)</option>
+                <option value="de">Deutsch (German)</option>
+                <option value="zh-CN">中文 (Chinese)</option>
+                <option value="ja">日本語 (Japanese)</option>
+                <option value="ar">العربية (Arabic)</option>
             </select>
         </div>
         <div class="mobile-lang-chips">
-            <button type="button" class="mobile-lang-chip <?= strcasecmp($translatorLanguage, 'en') === 0 ? 'active' : '' ?>" data-lang="en" onclick="changeWebsiteLanguage('en')">English</button>
-            <button type="button" class="mobile-lang-chip <?= strcasecmp($translatorLanguage, 'ne') === 0 ? 'active' : '' ?>" data-lang="ne" onclick="changeWebsiteLanguage('ne')">नेपाली</button>
-            <button type="button" class="mobile-lang-chip <?= strcasecmp($translatorLanguage, 'hi') === 0 ? 'active' : '' ?>" data-lang="hi" onclick="changeWebsiteLanguage('hi')">हिन्दी</button>
-            <button type="button" class="mobile-lang-chip <?= strcasecmp($translatorLanguage, 'es') === 0 ? 'active' : '' ?>" data-lang="es" onclick="changeWebsiteLanguage('es')">Español</button>
-            <button type="button" class="mobile-lang-chip <?= strcasecmp($translatorLanguage, 'zh-CN') === 0 ? 'active' : '' ?>" data-lang="zh-CN" onclick="changeWebsiteLanguage('zh-CN')">中文</button>
+            <button type="button" class="mobile-lang-chip" data-lang="en" onclick="changeWebsiteLanguage('en')">English</button>
+            <button type="button" class="mobile-lang-chip" data-lang="ne" onclick="changeWebsiteLanguage('ne')">नेपाली</button>
+            <button type="button" class="mobile-lang-chip" data-lang="hi" onclick="changeWebsiteLanguage('hi')">हिन्दी</button>
+            <button type="button" class="mobile-lang-chip" data-lang="es" onclick="changeWebsiteLanguage('es')">Español</button>
+            <button type="button" class="mobile-lang-chip" data-lang="zh-CN" onclick="changeWebsiteLanguage('zh-CN')">中文</button>
         </div>
     </div>
 
     <nav>
         <div class="mobile-menu-section-title">📰 Sections & Pages</div>
-        <a href="index.php"><?= htmlspecialchars(Language::t('home')) ?></a>
-        <a href="index.php#latest"><?= htmlspecialchars(Language::t('latest_stories')) ?></a>
-        <a href="index.php#headlines"><?= htmlspecialchars(Language::t('headlines')) ?></a>
-        <a href="careers.php"><?= htmlspecialchars(Language::t('careers_jobs')) ?></a>
-        <a href="category.php?slug=politics"><?= htmlspecialchars(Language::t('politics')) ?></a>
-        <a href="category.php?slug=business"><?= htmlspecialchars(Language::t('business')) ?></a>
-        <a href="category.php?slug=technology"><?= htmlspecialchars(Language::t('technology')) ?></a>
-        <a href="category.php?slug=world"><?= htmlspecialchars(Language::t('world')) ?></a>
-        <a href="category.php?slug=sports"><?= htmlspecialchars(Language::t('sports')) ?></a>
+        <a href="index.php">Home</a>
+        <a href="index.php#latest">Latest Stories</a>
+        <a href="index.php#headlines">Headlines</a>
+        <a href="careers.php">Careers & Jobs</a>
+        <a href="category.php?slug=politics">Politics</a>
+        <a href="category.php?slug=business">Business</a>
+        <a href="category.php?slug=technology">Technology</a>
+        <a href="category.php?slug=world">World</a>
+        <a href="category.php?slug=sports">Sports</a>
         <div id="mobileDatabaseCategories"></div>
-        <a href="about.php"><?= htmlspecialchars(Language::t('about_us')) ?></a>
-        <a href="contact.php"><?= htmlspecialchars(Language::t('contact_tips')) ?></a>
+        <a href="about.php">About Us</a>
+        <a href="contact.php">Contact & Tips</a>
     </nav>
 
     <!-- Quick Theme Switch in Mobile Menu -->
@@ -456,7 +463,7 @@ if ($ogArticle) {
                 </strong>
 
                 <span>
-                    <?= htmlspecialchars(Language::t('views')) ?>
+                    Views
                 </span>
 
             </div>
@@ -474,7 +481,7 @@ if ($ogArticle) {
                 </strong>
 
                 <span>
-                    <?= htmlspecialchars(Language::t('likes')) ?>
+                    Likes
                 </span>
 
             </button>
@@ -488,7 +495,7 @@ if ($ogArticle) {
                 <span>↗</span>
 
                 <span>
-                    <?= htmlspecialchars(Language::t('share')) ?>
+                    Share
                 </span>
 
             </button>
@@ -510,12 +517,12 @@ if ($ogArticle) {
 
                 <button type="button" class="tool-btn" id="ttsAudioBtn" title="Listen to this article">
                     <span id="ttsIcon">🔊</span>
-                    <span id="ttsText"><?= htmlspecialchars(Language::t('listen')) ?></span>
+                    <span id="ttsText">Listen</span>
                 </button>
 
                 <button type="button" class="tool-btn" id="printArticleBtn" title="Print this story">
                     <span>🖨️</span>
-                    <span><?= htmlspecialchars(Language::t('print')) ?></span>
+                    <span>Print</span>
                 </button>
             </div>
         </div>
@@ -593,11 +600,11 @@ if ($ogArticle) {
         <div class="related-header">
 
             <span>
-                <?= htmlspecialchars(Language::t('more_news')) ?>
+                MORE NEWS
             </span>
 
             <h2>
-                <?= htmlspecialchars(Language::t('related_stories')) ?>
+                Related Stories
             </h2>
 
         </div>

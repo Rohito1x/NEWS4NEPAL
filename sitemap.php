@@ -2,10 +2,8 @@
 header('Content-Type: application/xml; charset=utf-8');
 
 require_once __DIR__ . '/backend/config/database.php';
-require_once __DIR__ . '/backend/include/settings_helper.php';
 $config = require __DIR__ . '/backend/config/app.php';
 Database::init($config['database']);
-$sitemapLang = (SettingsStore::get('site_language', 'ne') === 'ne') ? 'ne' : 'en';
 
 $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https://' : 'http://';
 $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
@@ -95,7 +93,7 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
                 <news:news>
                     <news:publication>
                         <news:name>News4Nepal</news:name>
-                        <news:language><?= htmlspecialchars($sitemapLang, ENT_XML1, 'UTF-8') ?></news:language>
+                        <news:language>en</news:language>
                     </news:publication>
                     <news:publication_date><?= date('c', $pubTime) ?></news:publication_date>
                     <news:title><![CDATA[<?= $art['title'] ?? '' ?>]]></news:title>

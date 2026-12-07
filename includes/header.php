@@ -6,7 +6,6 @@ require_once __DIR__ . '/../backend/include/settings_helper.php';
 require_once __DIR__ . '/language.php';
 
 $currentLanguage = Language::get();
-$translatorLanguage = Language::getTranslatorLanguage();
 $siteSettings = SettingsStore::getAll();
 $headerColor = $siteSettings['header_color'] ?? '#27F56F';
 $footerColor = $siteSettings['footer_color'] ?? '#27F56F';
@@ -17,7 +16,7 @@ if (!isset($pageTitle)) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="<?= htmlspecialchars($translatorLanguage, ENT_QUOTES, 'UTF-8') ?>">
+<html lang="<?= htmlspecialchars($currentLanguage, ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -50,7 +49,15 @@ if (!isset($pageTitle)) {
                 <span class="lang-icon">🌐</span>
                 <div id="google_translate_element" class="lang-google-widget"></div>
                 <select id="quickLangSelect" class="utility-lang-dropdown" title="Select Website Language" onchange="changeWebsiteLanguage(this.value)">
-                    <?= Language::renderOptions($translatorLanguage, false) ?>
+                    <option value="en">English</option>
+                    <option value="ne">नेपाली (Nepali)</option>
+                    <option value="hi">हिन्दी (Hindi)</option>
+                    <option value="es">Español</option>
+                    <option value="fr">Français</option>
+                    <option value="de">Deutsch</option>
+                    <option value="zh-CN">中文 (Chinese)</option>
+                    <option value="ja">日本語 (Japanese)</option>
+                    <option value="ar">العربية (Arabic)</option>
                 </select>
             </div>
 
@@ -78,17 +85,17 @@ if (!isset($pageTitle)) {
         <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open Navigation Menu" title="Menu">☰</button>
 
         <nav class="navigation" id="mainNavigation">
-            <a href="index.php#home" class="category-link" data-category="all"><?= htmlspecialchars(Language::t('home')) ?></a>
-            <a href="index.php#latest" class="category-link" data-category="all"><?= htmlspecialchars(Language::t('latest')) ?></a>
-            <a href="index.php#headlines" class="category-link" data-category="all"><?= htmlspecialchars(Language::t('headlines')) ?></a>
-            <a href="careers.php" class="category-link"><?= htmlspecialchars(Language::t('careers')) ?></a>
+            <a href="index.php#home" class="category-link" data-category="all">Home</a>
+            <a href="index.php#latest" class="category-link" data-category="all">Latest</a>
+            <a href="index.php#headlines" class="category-link" data-category="all">Headlines</a>
+            <a href="careers.php" class="category-link">Careers</a>
             <span id="databaseCategories"></span>
         </nav>
 
         <div class="header-right">
             <span class="live">
                 <span class="live-dot"></span>
-                <?= htmlspecialchars(Language::t('live')) ?>
+                LIVE
             </span>
 
             <!-- THEME SWITCHER -->
@@ -172,34 +179,42 @@ if (!isset($pageTitle)) {
             <div class="mobile-menu-section-title">🌐 Language / भाषा परिवर्तन</div>
             <div class="mobile-lang-select-wrap">
                 <select id="mobileLangSelect" class="mobile-lang-dropdown" onchange="changeWebsiteLanguage(this.value)">
-                    <?= Language::renderOptions($translatorLanguage, true) ?>
+                    <option value="en">English (English)</option>
+                    <option value="ne">नेपाली (Nepali)</option>
+                    <option value="hi">हिन्दी (Hindi)</option>
+                    <option value="es">Español (Spanish)</option>
+                    <option value="fr">Français (French)</option>
+                    <option value="de">Deutsch (German)</option>
+                    <option value="zh-CN">中文 (Chinese)</option>
+                    <option value="ja">日本語 (Japanese)</option>
+                    <option value="ar">العربية (Arabic)</option>
                 </select>
             </div>
             <div class="mobile-lang-chips">
-                <button type="button" class="mobile-lang-chip <?= strcasecmp($translatorLanguage, 'en') === 0 ? 'active' : '' ?>" data-lang="en" onclick="changeWebsiteLanguage('en')">English</button>
-                <button type="button" class="mobile-lang-chip <?= strcasecmp($translatorLanguage, 'ne') === 0 ? 'active' : '' ?>" data-lang="ne" onclick="changeWebsiteLanguage('ne')">नेपाली</button>
-                <button type="button" class="mobile-lang-chip <?= strcasecmp($translatorLanguage, 'hi') === 0 ? 'active' : '' ?>" data-lang="hi" onclick="changeWebsiteLanguage('hi')">हिन्दी</button>
-                <button type="button" class="mobile-lang-chip <?= strcasecmp($translatorLanguage, 'es') === 0 ? 'active' : '' ?>" data-lang="es" onclick="changeWebsiteLanguage('es')">Español</button>
-                <button type="button" class="mobile-lang-chip <?= strcasecmp($translatorLanguage, 'zh-CN') === 0 ? 'active' : '' ?>" data-lang="zh-CN" onclick="changeWebsiteLanguage('zh-CN')">中文</button>
+                <button type="button" class="mobile-lang-chip" data-lang="en" onclick="changeWebsiteLanguage('en')">English</button>
+                <button type="button" class="mobile-lang-chip" data-lang="ne" onclick="changeWebsiteLanguage('ne')">नेपाली</button>
+                <button type="button" class="mobile-lang-chip" data-lang="hi" onclick="changeWebsiteLanguage('hi')">हिन्दी</button>
+                <button type="button" class="mobile-lang-chip" data-lang="es" onclick="changeWebsiteLanguage('es')">Español</button>
+                <button type="button" class="mobile-lang-chip" data-lang="zh-CN" onclick="changeWebsiteLanguage('zh-CN')">中文</button>
             </div>
         </div>
 
         <!-- Navigation Links -->
         <nav>
             <div class="mobile-menu-section-title">📰 Sections & Pages</div>
-            <a href="index.php#home"><?= htmlspecialchars(Language::t('home')) ?></a>
-            <a href="index.php#latest"><?= htmlspecialchars(Language::t('latest_stories')) ?></a>
-            <a href="index.php#headlines"><?= htmlspecialchars(Language::t('headlines')) ?></a>
-            <a href="careers.php"><?= htmlspecialchars(Language::t('careers_jobs')) ?></a>
-            <a href="category.php?slug=politics"><?= htmlspecialchars(Language::t('politics')) ?></a>
-            <a href="category.php?slug=nepal"><?= htmlspecialchars(Language::t('nepal')) ?></a>
-            <a href="category.php?slug=world"><?= htmlspecialchars(Language::t('world')) ?></a>
-            <a href="category.php?slug=business"><?= htmlspecialchars(Language::t('business')) ?></a>
-            <a href="category.php?slug=technology"><?= htmlspecialchars(Language::t('technology')) ?></a>
-            <a href="category.php?slug=sports"><?= htmlspecialchars(Language::t('sports')) ?></a>
+            <a href="index.php#home">Home</a>
+            <a href="index.php#latest">Latest Stories</a>
+            <a href="index.php#headlines">Headlines</a>
+            <a href="careers.php">Careers & Jobs</a>
+            <a href="category.php?slug=politics">Politics</a>
+            <a href="category.php?slug=nepal">Nepal</a>
+            <a href="category.php?slug=world">World</a>
+            <a href="category.php?slug=business">Business</a>
+            <a href="category.php?slug=technology">Technology</a>
+            <a href="category.php?slug=sports">Sports</a>
             <div id="mobileDatabaseCategories"></div>
-            <a href="about.php"><?= htmlspecialchars(Language::t('about_us')) ?></a>
-            <a href="contact.php"><?= htmlspecialchars(Language::t('contact_tips')) ?></a>
+            <a href="about.php">About Us</a>
+            <a href="contact.php">Contact & Tips</a>
         </nav>
 
         <!-- Quick Theme Switch in Mobile Menu -->

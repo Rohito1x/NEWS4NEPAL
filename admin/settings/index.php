@@ -22,7 +22,7 @@ $defaultSettings = [
     ['group' => 'general', 'key' => 'site_phone', 'value' => '+977-1-4400000'],
     ['group' => 'general', 'key' => 'site_address', 'value' => 'Kathmandu, Nepal'],
     ['group' => 'general', 'key' => 'site_timezone', 'value' => 'Asia/Kathmandu'],
-    ['group' => 'general', 'key' => 'site_language', 'value' => 'ne'],
+    ['group' => 'general', 'key' => 'site_language', 'value' => 'en'],
     ['group' => 'general', 'key' => 'site_status', 'value' => 'online'],
 
     // Appearance & Layout
@@ -116,32 +116,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Refresh settings cache immediately so frontend gets updated defaults
     SettingsStore::refreshCache($pdo);
-
-    // Keep app.php default language and session/cookie in sync when site_language is saved
-    if (isset($_POST['setting_site_language'])) {
-        $newLang = strtolower(trim($_POST['setting_site_language']));
-        if (in_array($newLang, ['en', 'ne'], true)) {
-            $_SESSION['language'] = $newLang;
-            $_SESSION['admin_default_language'] = $newLang;
-            if (!headers_sent()) {
-                setcookie('news4nepal_language', $newLang, time() + (365 * 24 * 3600), '/');
-            }
-
-            $appConfigFile = __DIR__ . '/../../backend/config/app.php';
-            if (file_exists($appConfigFile) && is_writable($appConfigFile)) {
-                $raw = file_get_contents($appConfigFile);
-                $updated = preg_replace(
-                    "/('app'\s*=>\s*\[.*?'language'\s*=>\s*)'[^']*'/s",
-                    "$1'" . $newLang . "'",
-                    $raw,
-                    1
-                );
-                if ($updated !== null && $updated !== $raw) {
-                    file_put_contents($appConfigFile, $updated);
-                }
-            }
-        }
-    }
 
     // Keep app.php mail config in sync if mail settings were modified (preserving dynamic database logic & environment detection)
     if (isset($_POST['setting_mail_host'])) {
@@ -291,8 +265,8 @@ $tabs = [
             <div>
                 <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Default Language</label>
                 <select name="setting_site_language" class="select">
-                    <option value="ne" <?= ($settings['general']['site_language'] ?? 'ne') === 'ne' ? 'selected' : '' ?>>Nepali (नेपाली)</option>
-                    <option value="en" <?= ($settings['general']['site_language'] ?? 'ne') === 'en' ? 'selected' : '' ?>>English</option>
+                    <option value="en" <?= ($settings['general']['site_language'] ?? '') === 'en' ? 'selected' : '' ?>>English</option>
+                    <option value="ne" <?= ($settings['general']['site_language'] ?? '') === 'ne' ? 'selected' : '' ?>>Nepali</option>
                 </select>
             </div>
         </div>
