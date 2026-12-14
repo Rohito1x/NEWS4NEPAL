@@ -63,7 +63,7 @@
 
     <!-- FOOTER BOTTOM -->
     <div class="footer-bottom">
-        <span>© 2026 News4Nepal Network. Fearless & Independent Journalism.</span>
+        <span>© 2026 News4Nepal &bull; Explain Media PVT LTD. Fearless &amp; Independent Journalism.</span>
         <div>
             <a href="about.php">Editorial Standards</a>
             <a href="contact.php">Send a Tip</a>
