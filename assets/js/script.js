@@ -150,9 +150,11 @@ document.addEventListener("DOMContentLoaded", function () {
         mobileMenuBackdrop.addEventListener("click", closeMobileMenu);
     }
 
-    if (mobileMenuLinks && mobileMenu) {
-        mobileMenuLinks.forEach(function (link) {
-            link.addEventListener("click", closeMobileMenu);
+    if (mobileMenu) {
+        mobileMenu.addEventListener("click", function (e) {
+            if (e.target.closest("nav a")) {
+                closeMobileMenu();
+            }
         });
     }
 
@@ -780,6 +782,8 @@ document.addEventListener(
 
         loadPoll();
         initThemeManager();
+        initCategoryDropdowns();
+        loadAllSiteCategories();
         initScrollAnimations();
         initLiveClock();
         initBreakingTicker();
@@ -789,6 +793,256 @@ document.addEventListener(
 
     }
 );
+
+/* =================================
+   HEADER & SECTION CATEGORY DROPDOWNS
+================================= */
+function initCategoryDropdowns() {
+    const popupWrappers = [
+        { wrapId: "otherCategoriesDropdownWrap", btnId: "otherCategoriesBtn", hover: true },
+        { wrapId: "latestCategoriesDropdownWrap", btnId: "latestCategoriesBtn", hover: false },
+        { wrapId: "pageCategoryDropdownWrap", btnId: "pageCategoryDropdownBtn", hover: false }
+    ];
+
+    function closeAllPopups(exceptWrap) {
+        popupWrappers.forEach(cfg => {
+            const w = document.getElementById(cfg.wrapId);
+            const b = document.getElementById(cfg.btnId);
+            if (w && w !== exceptWrap) {
+                w.classList.remove("open", "pinned");
+                if (b) b.setAttribute("aria-expanded", "false");
+            }
+        });
+    }
+
+    popupWrappers.forEach(cfg => {
+        const wrap = document.getElementById(cfg.wrapId);
+        const btn = document.getElementById(cfg.btnId);
+        if (!wrap || !btn) return;
+
+        let hoverTimer = null;
+
+        btn.addEventListener("click", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const isPinned = wrap.classList.contains("pinned");
+            closeAllPopups(wrap);
+            if (isPinned) {
+                wrap.classList.remove("open", "pinned");
+                btn.setAttribute("aria-expanded", "false");
+            } else {
+                wrap.classList.add("open", "pinned");
+                btn.setAttribute("aria-expanded", "true");
+            }
+        });
+
+        if (cfg.hover) {
+            wrap.addEventListener("mouseenter", function () {
+                if (hoverTimer) clearTimeout(hoverTimer);
+                closeAllPopups(wrap);
+                wrap.classList.add("open");
+                btn.setAttribute("aria-expanded", "true");
+            });
+
+            wrap.addEventListener("mouseleave", function () {
+                if (wrap.classList.contains("pinned")) return;
+                hoverTimer = setTimeout(function () {
+                    wrap.classList.remove("open");
+                    btn.setAttribute("aria-expanded", "false");
+                }, 140);
+            });
+        }
+    });
+
+    // Mobile drawer expandable "Other Categories" accordion
+    const mobileBtn = document.getElementById("mobileOtherCatBtn");
+    const mobileWrap = document.getElementById("mobileOtherCatWrap");
+    if (mobileBtn && mobileWrap) {
+        mobileBtn.addEventListener("click", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const isOpen = mobileWrap.classList.toggle("open");
+            mobileBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        });
+    }
+
+    // Footer "Other Categories" expandable dropdown
+    const footerBtn = document.getElementById("footerOtherCatBtn");
+    const footerWrap = document.getElementById("footerOtherCatWrap");
+    if (footerBtn && footerWrap) {
+        footerBtn.addEventListener("click", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const isOpen = footerWrap.classList.toggle("open");
+            footerBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        });
+    }
+
+    document.addEventListener("click", function (e) {
+        if (!e.target.closest(".nav-dropdown, .section-cat-dropdown")) {
+            closeAllPopups(null);
+        }
+    });
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+            closeAllPopups(null);
+        }
+    });
+}
+
+async function loadAllSiteCategories() {
+    const primaryNav = document.getElementById("databaseCategories");
+    const otherMenu = document.getElementById("otherCategoriesMenu");
+    const otherBtn = document.getElementById("otherCategoriesBtn");
+    const mobilePrimary = document.getElementById("mobileDatabaseCategories");
+    const mobileOther = document.getElementById("mobileOtherCategories");
+    const latestOtherMenu = document.getElementById("latestCategoriesMenu");
+    const footerOtherMenu = document.getElementById("footerOtherCategories");
+
+    if (!primaryNav && !otherMenu && !mobilePrimary && !mobileOther && !latestOtherMenu && !footerOtherMenu) {
+        return;
+    }
+
+    try {
+        const response = await fetch("./backend/api/categories.php");
+        if (!response.ok) return;
+        const result = await response.json();
+        if (!result.success || !Array.isArray(result.data)) return;
+
+        const allCats = result.data;
+        const catById = {};
+        allCats.forEach(c => { catById[String(c.id)] = c; });
+
+        const topLevel = allCats.filter(c => !c.parent_id);
+        const childCats = allCats.filter(c => !!c.parent_id);
+
+        const PRIMARY_LIMIT = 4;
+        const primaryCats = topLevel.slice(0, PRIMARY_LIMIT);
+        const overflowCats = topLevel.slice(PRIMARY_LIMIT).concat(childCats);
+        const dropdownCats = overflowCats.length > 0 ? overflowCats : allCats;
+
+        const params = new URLSearchParams(window.location.search);
+        const activeSlug = (window.location.pathname.endsWith("category.php") ? (params.get("slug") || "") : "").toLowerCase();
+
+        function makeCategoryHref(slug) {
+            return "category.php?slug=" + encodeURIComponent(slug || "");
+        }
+
+        function buildDropdownItems(container, itemClass) {
+            if (!container) return false;
+            container.innerHTML = "";
+            let hasActiveChild = false;
+
+            dropdownCats.forEach(cat => {
+                const a = document.createElement("a");
+                a.href = makeCategoryHref(cat.slug);
+                a.className = itemClass;
+                a.setAttribute("role", "menuitem");
+
+                const slugLower = String(cat.slug || "").toLowerCase();
+                if (activeSlug && slugLower === activeSlug) {
+                    a.classList.add("active");
+                    hasActiveChild = true;
+                }
+
+                const nameSpan = document.createElement("span");
+                nameSpan.textContent = cat.name;
+                a.appendChild(nameSpan);
+
+                if (cat.parent_id && catById[String(cat.parent_id)]) {
+                    const sub = document.createElement("span");
+                    sub.className = "nav-dropdown-sublabel";
+                    sub.textContent = catById[String(cat.parent_id)].name;
+                    a.appendChild(sub);
+                }
+
+                container.appendChild(a);
+            });
+
+            const divider = document.createElement("div");
+            divider.className = "nav-dropdown-divider";
+            container.appendChild(divider);
+
+            const allLink = document.createElement("a");
+            allLink.href = "category.php?slug=all";
+            allLink.className = itemClass + " nav-dropdown-all";
+            allLink.setAttribute("role", "menuitem");
+            allLink.textContent = "All Categories →";
+            if (activeSlug === "all") {
+                allLink.classList.add("active");
+                hasActiveChild = true;
+            }
+            container.appendChild(allLink);
+
+            return hasActiveChild;
+        }
+
+        if (primaryNav) {
+            primaryNav.innerHTML = "";
+            primaryCats.forEach(cat => {
+                const link = document.createElement("a");
+                link.href = makeCategoryHref(cat.slug);
+                link.className = "category-link";
+                link.dataset.category = cat.slug;
+                link.textContent = cat.name;
+                if (activeSlug && String(cat.slug || "").toLowerCase() === activeSlug) {
+                    link.classList.add("active");
+                }
+                primaryNav.appendChild(link);
+            });
+        }
+
+        const activeInHeaderDropdown = buildDropdownItems(otherMenu, "nav-dropdown-item");
+        if (otherBtn && activeInHeaderDropdown) {
+            otherBtn.classList.add("active");
+        }
+
+        if (mobilePrimary) {
+            mobilePrimary.innerHTML = "";
+            primaryCats.forEach(cat => {
+                const link = document.createElement("a");
+                link.href = makeCategoryHref(cat.slug);
+                link.textContent = cat.name;
+                mobilePrimary.appendChild(link);
+            });
+        }
+
+        if (mobileOther) {
+            mobileOther.innerHTML = "";
+            dropdownCats.forEach(cat => {
+                const link = document.createElement("a");
+                link.href = makeCategoryHref(cat.slug);
+                link.textContent = cat.parent_id && catById[String(cat.parent_id)]
+                    ? `${cat.name} (${catById[String(cat.parent_id)].name})`
+                    : cat.name;
+                mobileOther.appendChild(link);
+            });
+            const allMob = document.createElement("a");
+            allMob.href = "category.php?slug=all";
+            allMob.textContent = "All Categories →";
+            mobileOther.appendChild(allMob);
+        }
+
+        buildDropdownItems(latestOtherMenu, "section-cat-item");
+
+        if (footerOtherMenu) {
+            footerOtherMenu.innerHTML = "";
+            dropdownCats.forEach(cat => {
+                const link = document.createElement("a");
+                link.href = makeCategoryHref(cat.slug);
+                link.textContent = cat.name;
+                footerOtherMenu.appendChild(link);
+            });
+            const allFooter = document.createElement("a");
+            allFooter.href = "category.php?slug=all";
+            allFooter.textContent = "All Categories →";
+            footerOtherMenu.appendChild(allFooter);
+        }
+    } catch (err) {
+        console.error("Categories loading error:", err);
+    }
+}
 
 /* =================================
    THEME MANAGER & COLOR CHANGER

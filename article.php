@@ -118,7 +118,7 @@ if ($ogArticle) {
 <?php endif; ?>
 
     <link rel="stylesheet"
-          href="assets/css/style.css">
+          href="assets/css/style.css?v=2">
     <?php SettingsStore::renderThemeHead(); ?>
 
 </head>
@@ -192,29 +192,37 @@ if ($ogArticle) {
         ☰
     </button>
 
-    <nav class="navigation">
+    <nav class="navigation" id="mainNavigation">
 
-        <a href="index.php">Home</a>
+        <a href="index.php" class="category-link" data-category="all">Home</a>
 
-        <a href="index.php#latest">
+        <a href="index.php#latest" class="category-link" data-category="all">
             Latest
         </a>
 
-        <a href="careers.php">
+        <a href="index.php#headlines" class="category-link" data-category="all">
+            Headlines
+        </a>
+
+        <a href="careers.php" class="category-link">
             Careers
         </a>
 
-        <a href="index.php#politics">
-            Politics
-        </a>
+        <span id="databaseCategories"></span>
 
-        <a href="index.php#business">
-            Business
-        </a>
-
-        <a href="index.php#technology">
-            Technology
-        </a>
+        <div class="nav-dropdown" id="otherCategoriesDropdownWrap">
+            <button type="button" class="nav-dropdown-btn" id="otherCategoriesBtn" aria-expanded="false" aria-haspopup="true">
+                <span>Other Categories</span>
+                <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
+            </button>
+            <div class="nav-dropdown-menu" id="otherCategoriesMenu" role="menu">
+                <a href="category.php?slug=technology" class="nav-dropdown-item" role="menuitem">Technology</a>
+                <a href="category.php?slug=sports" class="nav-dropdown-item" role="menuitem">Sports</a>
+                <a href="category.php?slug=entertainment" class="nav-dropdown-item" role="menuitem">Entertainment</a>
+                <div class="nav-dropdown-divider"></div>
+                <a href="category.php?slug=all" class="nav-dropdown-item nav-dropdown-all" role="menuitem">All Categories →</a>
+            </div>
+        </div>
 
     </nav>
 
@@ -351,12 +359,24 @@ if ($ogArticle) {
         <a href="index.php#latest">Latest Stories</a>
         <a href="index.php#headlines">Headlines</a>
         <a href="careers.php">Careers & Jobs</a>
-        <a href="category.php?slug=politics">Politics</a>
-        <a href="category.php?slug=business">Business</a>
-        <a href="category.php?slug=technology">Technology</a>
-        <a href="category.php?slug=world">World</a>
-        <a href="category.php?slug=sports">Sports</a>
-        <div id="mobileDatabaseCategories"></div>
+        <div id="mobileDatabaseCategories">
+            <a href="category.php?slug=politics">Politics</a>
+            <a href="category.php?slug=nepal">Nepal</a>
+            <a href="category.php?slug=world">World</a>
+            <a href="category.php?slug=business">Business</a>
+        </div>
+        <div class="mobile-dropdown" id="mobileOtherCatWrap">
+            <button type="button" class="mobile-dropdown-btn" id="mobileOtherCatBtn" aria-expanded="false">
+                <span>Other Categories</span>
+                <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
+            </button>
+            <div class="mobile-dropdown-list" id="mobileOtherCategories">
+                <a href="category.php?slug=technology">Technology</a>
+                <a href="category.php?slug=sports">Sports</a>
+                <a href="category.php?slug=entertainment">Entertainment</a>
+                <a href="category.php?slug=all">All Categories →</a>
+            </div>
+        </div>
         <a href="about.php">About Us</a>
         <a href="contact.php">Contact & Tips</a>
     </nav>
@@ -796,10 +816,21 @@ if ($ogArticle) {
         <div class="footer-column">
             <h3>EDITORIAL SECTIONS</h3>
             <a href="category.php?slug=politics">Politics & Policy</a>
-            <a href="category.php?slug=business">Economy & Markets</a>
-            <a href="category.php?slug=technology">Tech & Innovation</a>
+            <a href="category.php?slug=nepal">Nepal</a>
             <a href="category.php?slug=world">World Affairs</a>
-            <a href="category.php?slug=sports">Culture & Sports</a>
+            <a href="category.php?slug=business">Economy & Markets</a>
+            <div class="footer-other-cats" id="footerOtherCatWrap">
+                <button type="button" class="footer-other-cat-btn" id="footerOtherCatBtn" aria-expanded="false">
+                    <span>Other Categories</span>
+                    <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
+                </button>
+                <div class="footer-other-cat-menu" id="footerOtherCategories">
+                    <a href="category.php?slug=technology">Technology</a>
+                    <a href="category.php?slug=sports">Sports</a>
+                    <a href="category.php?slug=entertainment">Entertainment</a>
+                    <a href="category.php?slug=all">All Categories →</a>
+                </div>
+            </div>
         </div>
 
         <div class="footer-column">
@@ -1635,7 +1666,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 </script>
 
-<script src="assets/js/script.js"></script>
+<script src="assets/js/script.js?v=2"></script>
 
 </body>
 

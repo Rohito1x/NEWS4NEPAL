@@ -34,9 +34,20 @@
             <h3>CATEGORIES</h3>
             <a href="category.php?slug=politics">Politics</a>
             <a href="category.php?slug=nepal">Nepal</a>
+            <a href="category.php?slug=world">World</a>
             <a href="category.php?slug=business">Business</a>
-            <a href="category.php?slug=technology">Technology</a>
-            <a href="category.php?slug=sports">Sports</a>
+            <div class="footer-other-cats" id="footerOtherCatWrap">
+                <button type="button" class="footer-other-cat-btn" id="footerOtherCatBtn" aria-expanded="false">
+                    <span>Other Categories</span>
+                    <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
+                </button>
+                <div class="footer-other-cat-menu" id="footerOtherCategories">
+                    <a href="category.php?slug=technology">Technology</a>
+                    <a href="category.php?slug=sports">Sports</a>
+                    <a href="category.php?slug=entertainment">Entertainment</a>
+                    <a href="category.php?slug=all">All Categories →</a>
+                </div>
+            </div>
         </div>
 
         <!-- SOCIAL -->
@@ -61,43 +72,6 @@
     </div>
 </footer>
 
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    loadDatabaseCategories();
-});
-
-async function loadDatabaseCategories() {
-    const container = document.getElementById("databaseCategories");
-    const mobContainer = document.getElementById("mobileDatabaseCategories");
-    if (!container && !mobContainer) return;
-    try {
-        const response = await fetch("./backend/api/categories.php");
-        if (!response.ok) return;
-        const result = await response.json();
-        if (!result.success || !Array.isArray(result.data)) return;
-        if (container) container.innerHTML = "";
-        if (mobContainer) mobContainer.innerHTML = "";
-        result.data.forEach(category => {
-            if (container) {
-                const link = document.createElement("a");
-                link.href = "category.php?slug=" + encodeURIComponent(category.slug);
-                link.className = "category-link";
-                link.dataset.category = category.slug;
-                link.textContent = category.name;
-                container.appendChild(link);
-            }
-            if (mobContainer) {
-                const mobLink = document.createElement("a");
-                mobLink.href = "category.php?slug=" + encodeURIComponent(category.slug);
-                mobLink.textContent = category.name;
-                mobContainer.appendChild(mobLink);
-            }
-        });
-    } catch (e) {
-        console.error("Categories error:", e);
-    }
-}
-</script>
-<script src="assets/js/script.js"></script>
+<script src="assets/js/script.js?v=2"></script>
 </body>
 </html>

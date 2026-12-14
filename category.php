@@ -13,9 +13,13 @@ $offset = ($page - 1) * $perPage;
 $filteredNews = [];
 $totalCount = 0;
 $categoryInfo = null;
+$allCategories = [];
 
 try {
     $db = Database::getConnection();
+
+    $allCatsStmt = $db->query("SELECT id, name, slug, parent_id FROM categories WHERE is_active = 1 ORDER BY sort_order ASC, name ASC");
+    $allCategories = $allCatsStmt->fetchAll(PDO::FETCH_ASSOC);
 
     if ($slug !== 'all' && $slug !== '') {
         $catStmt = $db->prepare("SELECT * FROM categories WHERE slug = :slug LIMIT 1");
@@ -65,7 +69,33 @@ include_once 'includes/header.php';
                 <p style="color: #666; margin-top: 8px; font-size: 15px;"><?php echo htmlspecialchars($pageDescription, ENT_QUOTES, 'UTF-8'); ?></p>
             <?php endif; ?>
         </div>
-        <a href="index.php" class="view-all">&larr; Back to Home</a>
+        <div class="section-header-actions">
+            <div class="section-cat-dropdown" id="pageCategoryDropdownWrap">
+                <button type="button" class="section-cat-btn" id="pageCategoryDropdownBtn" aria-expanded="false" aria-haspopup="true">
+                    <span>Other Categories</span>
+                    <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
+                </button>
+                <div class="section-cat-menu" id="pageCategoryDropdownMenu" role="menu">
+                    <?php
+                    $dropdownList = !empty($allCategories) ? $allCategories : ContentStore::getCategoriesJson();
+                    foreach ($dropdownList as $catItem):
+                        $itemSlug = (string)($catItem['slug'] ?? '');
+                        $isCurrent = strtolower($itemSlug) === strtolower($slug);
+                    ?>
+                        <a href="category.php?slug=<?php echo urlencode($itemSlug); ?>"
+                           class="section-cat-item <?php echo $isCurrent ? 'active' : ''; ?>"
+                           role="menuitem">
+                            <span><?php echo htmlspecialchars($catItem['name'] ?? '', ENT_QUOTES, 'UTF-8'); ?></span>
+                        </a>
+                    <?php endforeach; ?>
+                    <div class="nav-dropdown-divider"></div>
+                    <a href="category.php?slug=all"
+                       class="section-cat-item nav-dropdown-all <?php echo $slug === 'all' ? 'active' : ''; ?>"
+                       role="menuitem">All Categories →</a>
+                </div>
+            </div>
+            <a href="index.php" class="view-all">&larr; Back to Home</a>
+        </div>
     </div>
 
     <div class="news-grid" style="margin-top: 35px;">

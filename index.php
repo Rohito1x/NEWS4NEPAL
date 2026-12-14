@@ -76,7 +76,7 @@ function render_ad($ads, $position) {
     <title>News4Nepal</title>
 
     <link rel="icon" type="image/png" href="assets/images/logo.png?v=2">
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=2">
     <?php SettingsStore::renderThemeHead(); ?>
 </head>
 
@@ -150,6 +150,19 @@ function render_ad($ads, $position) {
             <a href="#headlines" class="category-link" data-category="all">Headlines</a>
             <a href="careers.php" class="category-link">Careers</a>
             <span id="databaseCategories"></span>
+            <div class="nav-dropdown" id="otherCategoriesDropdownWrap">
+                <button type="button" class="nav-dropdown-btn" id="otherCategoriesBtn" aria-expanded="false" aria-haspopup="true">
+                    <span>Other Categories</span>
+                    <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
+                </button>
+                <div class="nav-dropdown-menu" id="otherCategoriesMenu" role="menu">
+                    <a href="category.php?slug=technology" class="nav-dropdown-item" role="menuitem">Technology</a>
+                    <a href="category.php?slug=sports" class="nav-dropdown-item" role="menuitem">Sports</a>
+                    <a href="category.php?slug=entertainment" class="nav-dropdown-item" role="menuitem">Entertainment</a>
+                    <div class="nav-dropdown-divider"></div>
+                    <a href="category.php?slug=all" class="nav-dropdown-item nav-dropdown-all" role="menuitem">All Categories →</a>
+                </div>
+            </div>
         </nav>
         <div class="header-right">
 
@@ -268,12 +281,24 @@ function render_ad($ads, $position) {
             <a href="#latest">Latest Stories</a>
             <a href="#headlines">Headlines</a>
             <a href="careers.php">Careers & Jobs</a>
-            <a href="category.php?slug=politics">Politics</a>
-            <a href="category.php?slug=business">Business</a>
-            <a href="category.php?slug=technology">Technology</a>
-            <a href="category.php?slug=world">World</a>
-            <a href="category.php?slug=sports">Sports</a>
-            <div id="mobileDatabaseCategories"></div>
+            <div id="mobileDatabaseCategories">
+                <a href="category.php?slug=politics">Politics</a>
+                <a href="category.php?slug=nepal">Nepal</a>
+                <a href="category.php?slug=world">World</a>
+                <a href="category.php?slug=business">Business</a>
+            </div>
+            <div class="mobile-dropdown" id="mobileOtherCatWrap">
+                <button type="button" class="mobile-dropdown-btn" id="mobileOtherCatBtn" aria-expanded="false">
+                    <span>Other Categories</span>
+                    <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
+                </button>
+                <div class="mobile-dropdown-list" id="mobileOtherCategories">
+                    <a href="category.php?slug=technology">Technology</a>
+                    <a href="category.php?slug=sports">Sports</a>
+                    <a href="category.php?slug=entertainment">Entertainment</a>
+                    <a href="category.php?slug=all">All Categories →</a>
+                </div>
+            </div>
             <a href="about.php">About Us</a>
             <a href="contact.php">Contact & Tips</a>
         </nav>
@@ -397,7 +422,22 @@ function render_ad($ads, $position) {
             <h2>Latest News</h2>
         </div>
 
-        <a href="#" class="view-all">View All →</a>
+        <div class="section-header-actions">
+            <div class="section-cat-dropdown" id="latestCategoriesDropdownWrap">
+                <button type="button" class="section-cat-btn" id="latestCategoriesBtn" aria-expanded="false" aria-haspopup="true">
+                    <span>Other Categories</span>
+                    <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
+                </button>
+                <div class="section-cat-menu" id="latestCategoriesMenu" role="menu">
+                    <a href="category.php?slug=technology" class="section-cat-item" role="menuitem">Technology</a>
+                    <a href="category.php?slug=sports" class="section-cat-item" role="menuitem">Sports</a>
+                    <a href="category.php?slug=entertainment" class="section-cat-item" role="menuitem">Entertainment</a>
+                    <div class="nav-dropdown-divider"></div>
+                    <a href="category.php?slug=all" class="section-cat-item nav-dropdown-all" role="menuitem">All Categories →</a>
+                </div>
+            </div>
+            <a href="category.php?slug=all" class="view-all">View All →</a>
+        </div>
 
     </div>
 
@@ -996,10 +1036,21 @@ function render_ad($ads, $position) {
         <div class="footer-column">
             <h3>EDITORIAL SECTIONS</h3>
             <a href="category.php?slug=politics">Politics & Policy</a>
-            <a href="category.php?slug=business">Economy & Markets</a>
-            <a href="category.php?slug=technology">Tech & Innovation</a>
+            <a href="category.php?slug=nepal">Nepal</a>
             <a href="category.php?slug=world">World Affairs</a>
-            <a href="category.php?slug=sports">Sports & Society</a>
+            <a href="category.php?slug=business">Economy & Markets</a>
+            <div class="footer-other-cats" id="footerOtherCatWrap">
+                <button type="button" class="footer-other-cat-btn" id="footerOtherCatBtn" aria-expanded="false">
+                    <span>Other Categories</span>
+                    <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
+                </button>
+                <div class="footer-other-cat-menu" id="footerOtherCategories">
+                    <a href="category.php?slug=technology">Technology</a>
+                    <a href="category.php?slug=sports">Sports</a>
+                    <a href="category.php?slug=entertainment">Entertainment</a>
+                    <a href="category.php?slug=all">All Categories →</a>
+                </div>
+            </div>
         </div>
 
         <!-- SOCIAL & PORTAL -->
@@ -1048,7 +1099,6 @@ document.addEventListener("DOMContentLoaded", function () {
         loadLatestNews();
     }
     loadHeroStory();
-    loadCategories();
 });
 
 async function loadHeroStory() {
@@ -1156,54 +1206,9 @@ function escapeHtml(text) {
 
 }
 
-async function loadCategories() {
-    const container = document.getElementById("databaseCategories");
-
-    if (!container) return;
-
-    try {
-        const response = await fetch("./backend/api/categories.php");
-
-        if (!response.ok) {
-            throw new Error("Category API returned " + response.status);
-        }
-
-        const result = await response.json();
-
-        if (!result.success || !Array.isArray(result.data)) {
-            console.error("Invalid category response:", result);
-            return;
-        }
-
-        container.innerHTML = "";
-        const mobCatContainer = document.getElementById("mobileDatabaseCategories");
-        if (mobCatContainer) mobCatContainer.innerHTML = "";
-
-        result.data.forEach(category => {
-            const link = document.createElement("a");
-
-            link.href = "category.php?slug=" + encodeURIComponent(category.slug);
-            link.className = "category-link";
-            link.dataset.category = category.slug;
-            link.textContent = category.name;
-
-            container.appendChild(link);
-            if (typeof mobCatContainer !== 'undefined' && mobCatContainer) {
-                const mobLink = document.createElement("a");
-                mobLink.href = "category.php?slug=" + encodeURIComponent(category.slug);
-                mobLink.textContent = category.name;
-                mobCatContainer.appendChild(mobLink);
-            }
-        });
-
-    } catch (error) {
-        console.error("Category loading error:", error);
-    }
-}
-
 </script>
 
-<script src="assets/js/script.js"></script>
+<script src="assets/js/script.js?v=2"></script>
 
 
 </body>

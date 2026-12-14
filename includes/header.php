@@ -22,7 +22,7 @@ if (!isset($pageTitle)) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8'); ?> | <?= htmlspecialchars($siteSettings['site_name'] ?? 'News4Nepal', ENT_QUOTES, 'UTF-8') ?></title>
     <link rel="icon" type="image/png" href="assets/images/logo.png?v=2">
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=2">
     <?php SettingsStore::renderThemeHead(); ?>
 </head>
 <body>
@@ -91,6 +91,19 @@ if (!isset($pageTitle)) {
             <a href="index.php#headlines" class="category-link" data-category="all">Headlines</a>
             <a href="careers.php" class="category-link">Careers</a>
             <span id="databaseCategories"></span>
+            <div class="nav-dropdown" id="otherCategoriesDropdownWrap">
+                <button type="button" class="nav-dropdown-btn" id="otherCategoriesBtn" aria-expanded="false" aria-haspopup="true">
+                    <span>Other Categories</span>
+                    <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
+                </button>
+                <div class="nav-dropdown-menu" id="otherCategoriesMenu" role="menu">
+                    <a href="category.php?slug=technology" class="nav-dropdown-item" role="menuitem">Technology</a>
+                    <a href="category.php?slug=sports" class="nav-dropdown-item" role="menuitem">Sports</a>
+                    <a href="category.php?slug=entertainment" class="nav-dropdown-item" role="menuitem">Entertainment</a>
+                    <div class="nav-dropdown-divider"></div>
+                    <a href="category.php?slug=all" class="nav-dropdown-item nav-dropdown-all" role="menuitem">All Categories →</a>
+                </div>
+            </div>
         </nav>
 
         <div class="header-right">
@@ -207,13 +220,24 @@ if (!isset($pageTitle)) {
             <a href="index.php#latest">Latest Stories</a>
             <a href="index.php#headlines">Headlines</a>
             <a href="careers.php">Careers & Jobs</a>
-            <a href="category.php?slug=politics">Politics</a>
-            <a href="category.php?slug=nepal">Nepal</a>
-            <a href="category.php?slug=world">World</a>
-            <a href="category.php?slug=business">Business</a>
-            <a href="category.php?slug=technology">Technology</a>
-            <a href="category.php?slug=sports">Sports</a>
-            <div id="mobileDatabaseCategories"></div>
+            <div id="mobileDatabaseCategories">
+                <a href="category.php?slug=politics">Politics</a>
+                <a href="category.php?slug=nepal">Nepal</a>
+                <a href="category.php?slug=world">World</a>
+                <a href="category.php?slug=business">Business</a>
+            </div>
+            <div class="mobile-dropdown" id="mobileOtherCatWrap">
+                <button type="button" class="mobile-dropdown-btn" id="mobileOtherCatBtn" aria-expanded="false">
+                    <span>Other Categories</span>
+                    <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
+                </button>
+                <div class="mobile-dropdown-list" id="mobileOtherCategories">
+                    <a href="category.php?slug=technology">Technology</a>
+                    <a href="category.php?slug=sports">Sports</a>
+                    <a href="category.php?slug=entertainment">Entertainment</a>
+                    <a href="category.php?slug=all">All Categories →</a>
+                </div>
+            </div>
             <a href="about.php">About Us</a>
             <a href="contact.php">Contact & Tips</a>
         </nav>
