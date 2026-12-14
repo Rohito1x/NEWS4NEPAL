@@ -857,7 +857,7 @@ if ($ogArticle) {
 
     <div class="footer-bottom">
         <div class="footer-copyright">
-            <span>© 2026 <strong>News4Nepal</strong> &bull; SwatantraPost Network. All rights reserved.</span>
+            <span>© 2026 <strong>News4Nepal</strong>. All rights reserved.</span>
             <span class="footer-subtext">Crafted with precision for high-speed journalism.</span>
         </div>
         <div class="footer-legal-links">
