@@ -96,6 +96,7 @@ if ($ogArticle) {
           content="width=device-width, initial-scale=1.0">
 
     <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></title>
+    <link rel="icon" type="image/png" href="assets/images/logo.png?v=2">
     <link rel="canonical" href="<?= htmlspecialchars($canonicalUrl, ENT_QUOTES, 'UTF-8') ?>">
 
     <!-- Open Graph (OG) Meta Tags for Meta / Facebook Graph API Crawlers -->
@@ -183,7 +184,7 @@ if ($ogArticle) {
 <header class="main-header">
 
     <div class="logo">
-    <img src="assets/images/logo.png" alt="News4Nepal">
+    <img src="assets/images/logo.png?v=2" alt="News4Nepal">
 </div>
 
     <button class="mobile-menu-btn"
@@ -766,7 +767,7 @@ if ($ogArticle) {
         <div class="footer-brand">
 
             <div class="logo">
-                <img src="assets/images/logo.png" alt="News4Nepal">
+                <img src="assets/images/logo.png?v=2" alt="News4Nepal">
             </div>
 
             <p class="footer-tagline">

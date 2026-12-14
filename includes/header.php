@@ -21,6 +21,7 @@ if (!isset($pageTitle)) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8'); ?> | <?= htmlspecialchars($siteSettings['site_name'] ?? 'News4Nepal', ENT_QUOTES, 'UTF-8') ?></title>
+    <link rel="icon" type="image/png" href="assets/images/logo.png?v=2">
     <link rel="stylesheet" href="assets/css/style.css">
     <?php SettingsStore::renderThemeHead(); ?>
 </head>
@@ -79,7 +80,7 @@ if (!isset($pageTitle)) {
     ================================= -->
     <header class="main-header">
         <div class="logo">
-            <a href="index.php"><img src="assets/images/logo.png" alt="<?= htmlspecialchars($siteSettings['site_name'] ?? 'News4Nepal', ENT_QUOTES, 'UTF-8') ?>"></a>
+            <a href="index.php"><img src="assets/images/logo.png?v=2" alt="<?= htmlspecialchars($siteSettings['site_name'] ?? 'News4Nepal', ENT_QUOTES, 'UTF-8') ?>"></a>
         </div>
 
         <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open Navigation Menu" title="Menu">☰</button>

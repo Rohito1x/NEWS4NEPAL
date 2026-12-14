@@ -75,6 +75,7 @@ function render_ad($ads, $position) {
 
     <title>News4Nepal</title>
 
+    <link rel="icon" type="image/png" href="assets/images/logo.png?v=2">
     <link rel="stylesheet" href="assets/css/style.css">
     <?php SettingsStore::renderThemeHead(); ?>
 </head>
@@ -136,7 +137,7 @@ function render_ad($ads, $position) {
     <header class="main-header">
 
         <div class="logo">
-    <img src="assets/images/logo.png" alt="News4Nepal">
+    <img src="assets/images/logo.png?v=2" alt="News4Nepal">
 </div>
 
         <button class="mobile-menu-btn" id="mobileMenuBtn">
@@ -968,7 +969,7 @@ function render_ad($ads, $position) {
         <!-- BRAND -->
         <div class="footer-brand">
             <div class="logo">
-                <img src="assets/images/logo.png" alt="News4Nepal">
+                <img src="assets/images/logo.png?v=2" alt="News4Nepal">
             </div>
             <p class="footer-tagline">
                 Uncompromising Truth. Fearless Journalism. Delivering 24/7 verified news, deep analysis, and live updates across Nepal and worldwide.

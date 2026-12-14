@@ -65,6 +65,7 @@ $menuDirMap = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $pageTitle ?? 'Dashboard' ?> | News4Nepal CMS</title>
+    <link rel="icon" type="image/png" href="<?= $siteRoot ?>/assets/images/logo.png?v=2">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
@@ -88,7 +89,7 @@ $menuDirMap = [
     <aside class="w-64 flex-shrink-0 bg-slate-900/80 border-r border-slate-800 flex flex-col overflow-y-auto">
         <div class="p-5 border-b border-slate-800">
             <a href="<?= $adminRelBase ?>index.php" class="flex items-center gap-3 group">
-                <img src="<?= $siteRoot ?>/assets/images/logo.png" 
+                <img src="<?= $siteRoot ?>/assets/images/logo.png?v=2" 
                      alt="News4Nepal Logo" 
                      class="h-10 w-auto object-contain transition-transform group-hover:scale-105">
                 <span class="text-sm font-bold tracking-tight text-white group-hover:text-brand-400 transition">News4Nepal <span class="text-xs px-1.5 py-0.5 rounded bg-brand-500/20 text-brand-400 font-mono">CMS</span></span>

@@ -57,6 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Login | News4Nepal CMS</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png?v=2">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://www.google.com/recaptcha/api.js" async defer></script>
@@ -73,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <!-- Logo and Brand -->
         <div class="text-center mb-8">
             <a href="../index.php" class="inline-flex items-center gap-3 group">
-                <img src="../assets/images/logo.png" alt="News4Nepal" class="h-12 w-auto object-contain transition-transform group-hover:scale-105">
+                <img src="../assets/images/logo.png?v=2" alt="News4Nepal" class="h-12 w-auto object-contain transition-transform group-hover:scale-105">
                 <span class="text-xl font-black tracking-tight text-white">News4Nepal <span class="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 font-mono border border-blue-500/30">CMS</span></span>
             </a>
             <p class="text-xs text-slate-400 mt-2 font-medium">Content Management & Editorial Portal</p>

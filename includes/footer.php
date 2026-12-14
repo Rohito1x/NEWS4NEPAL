@@ -6,7 +6,7 @@
         <!-- BRAND -->
         <div class="footer-brand">
             <div class="logo">
-                <a href="index.php"><img src="assets/images/logo.png" alt="News4Nepal"></a>
+                <a href="index.php"><img src="assets/images/logo.png?v=2" alt="News4Nepal"></a>
             </div>
             <p>
                 Independent news and information from Nepal and around
