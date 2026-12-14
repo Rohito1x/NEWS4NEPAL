@@ -81,7 +81,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $is_trending = isset($_POST['is_trending']) ? 1 : 0;
     $allow_comments = isset($_POST['allow_comments']) ? 1 : 0;
     $scheduled_at = !empty($_POST['scheduled_at']) ? $_POST['scheduled_at'] : null;
-    $publish_date = !empty($_POST['publish_date']) ? $_POST['publish_date'] : null;
     $reading_time = max(1, ceil(str_word_count(strip_tags($content)) / 200));
     $publish_positions = $_POST['publish_positions'] ?? [];
 
@@ -104,13 +103,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $featured_image = $article['featured_image'];
     $removeImage = ($_POST['existing_featured_image'] ?? '') === '__remove__';
 
+    $useWatermark = !empty($_POST['watermark_logo']);
     if ($removeImage) {
         if ($featured_image) {
             FileUpload::deleteFile($featured_image);
         }
         $featured_image = null;
     } elseif (isset($_FILES['featured_image']) && $_FILES['featured_image']['error'] === UPLOAD_ERR_OK) {
-        $uploadResult = FileUpload::upload($_FILES['featured_image'], 'news/featured');
+        $uploadResult = FileUpload::upload($_FILES['featured_image'], 'news/featured', ['watermark' => $useWatermark]);
         if ($uploadResult['success']) {
             if ($article['featured_image']) {
                 FileUpload::deleteFile($article['featured_image']);
@@ -123,9 +123,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Determine published_at
     $published_at = $article['published_at'];
-    if ($publish_date) {
-        $published_at = date('Y-m-d H:i:s', strtotime($publish_date));
-    } elseif ($status === 'published' && !$published_at) {
+    if ($status === 'published' && !$published_at) {
         $published_at = date('Y-m-d H:i:s');
     }
 
@@ -371,9 +369,10 @@ if ($article['category_id']) {
                     </div>
 
                     <div>
-                        <label class="input-label">Publish Date (Override)</label>
-                        <input name="publish_date" type="datetime-local" class="input"
-                               value="<?= $article['published_at'] ? date('Y-m-d\TH:i', strtotime($article['published_at'])) : '' ?>">
+                        <label class="input-label">Date (BS)</label>
+                        <div class="input" style="background: #f8fafc; color: #334155; cursor: default;">
+                            <?= htmlspecialchars(NepaliDate::format($article['published_at'] ?: ($article['created_at'] ?: date('Y-m-d H:i:s')), true), ENT_QUOTES, 'UTF-8') ?>
+                        </div>
                     </div>
 
                     <!-- Facebook Page Auto-Post Status -->
@@ -450,13 +449,27 @@ if ($article['category_id']) {
             <div class="card">
                 <h4 class="card-title">Featured Image</h4>
                 <div id="featuredPreview" class="<?= !empty($article['featured_image']) ? '' : 'hidden' ?> mb-3">
-                    <img src="<?= !empty($article['featured_image']) ? $siteRoot . '/' . htmlspecialchars($article['featured_image']) : '' ?>" alt="" class="w-full h-44 object-cover rounded-lg border border-slate-700">
+                    <div class="relative overflow-hidden rounded-lg border border-slate-700 bg-slate-900">
+                        <img src="<?= !empty($article['featured_image']) ? $siteRoot . '/' . htmlspecialchars($article['featured_image']) : '' ?>" alt="" class="w-full h-44 object-cover block">
+                        <img id="featuredWatermarkOverlay" src="<?= $siteRoot ?>/assets/images/logo.png?v=2" alt="News4Nepal Watermark" class="hidden absolute bottom-2 right-2 h-9 w-auto pointer-events-none drop-shadow">
+                    </div>
                     <button type="button" onclick="removeFeaturedImage()" class="text-xs text-red-400 mt-2 hover:text-red-300 font-semibold block">✕ Remove Image</button>
+                </div>
+                <div id="featuredFallbackBadge" class="<?= !empty($article['featured_image']) ? 'hidden' : '' ?> mb-3 flex items-center gap-3 rounded-lg border border-slate-700/80 bg-slate-900/80 p-2.5">
+                    <img src="<?= $siteRoot ?>/assets/images/logo.png?v=2" alt="News4Nepal Logo" class="h-11 w-14 object-contain rounded bg-slate-950 p-1 border border-slate-800">
+                    <div class="text-xs text-slate-400 leading-snug">
+                        <div class="font-semibold text-slate-200">News4Nepal Default Logo</div>
+                        <div>Shown automatically if no photo is uploaded.</div>
+                    </div>
                 </div>
                 <div class="dropzone" id="featuredDropzone" onclick="document.getElementById('featuredInput').click()" ondragover="event.preventDefault()" ondrop="handleFeaturedDrop(event)">
                     <p class="text-sm text-slate-300 font-medium">Click or drag image here</p>
                     <p class="text-xs text-slate-500 mt-1">JPG, PNG, WebP — Auto adjusted</p>
                 </div>
+                <label class="flex items-center gap-2 text-xs text-emerald-400 mt-3 cursor-pointer">
+                    <input type="checkbox" name="watermark_logo" id="watermarkLogoCheck" value="1" checked class="rounded border-slate-600 bg-slate-800 text-emerald-500">
+                    <span>Stamp News4Nepal logo watermark on uploaded photo</span>
+                </label>
                 <input type="file" name="featured_image" id="featuredInput" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="previewFeaturedImage(this)">
                 <input type="hidden" name="existing_featured_image" id="existingFeaturedImage" value="<?= htmlspecialchars($article['featured_image'] ?? '') ?>">
             </div>
@@ -608,10 +621,24 @@ function previewFeaturedImage(input) {
         const preview = document.getElementById('featuredPreview');
         preview.querySelector('img').src = e.target.result;
         preview.classList.remove('hidden');
+        const fallback = document.getElementById('featuredFallbackBadge');
+        if (fallback) fallback.classList.add('hidden');
+        syncWatermarkOverlay();
         document.getElementById('existingFeaturedImage').value = 'new';
     };
     reader.readAsDataURL(file);
 }
+
+function syncWatermarkOverlay() {
+    const overlay = document.getElementById('featuredWatermarkOverlay');
+    const check = document.getElementById('watermarkLogoCheck');
+    const hasNewFile = document.getElementById('featuredInput')?.files?.length > 0;
+    if (overlay && check) {
+        overlay.classList.toggle('hidden', !(check.checked && hasNewFile));
+    }
+}
+
+document.getElementById('watermarkLogoCheck')?.addEventListener('change', syncWatermarkOverlay);
 
 function handleFeaturedDrop(e) {
     e.preventDefault();
@@ -626,6 +653,9 @@ function removeFeaturedImage() {
     document.getElementById('featuredPreview').classList.add('hidden');
     document.getElementById('featuredPreview').querySelector('img').src = '';
     document.getElementById('featuredInput').value = '';
+    const fallback = document.getElementById('featuredFallbackBadge');
+    if (fallback) fallback.classList.remove('hidden');
+    syncWatermarkOverlay();
     document.getElementById('existingFeaturedImage').value = '__remove__';
 }
 
@@ -672,6 +702,10 @@ function validateForm(e) {
         document.querySelector('[name="content"]').value = editorInstance.getData();
     }
     return true;
+}
+
+if (window.NepaliDate) {
+    window.NepaliDate.attachPicker(document.querySelector('[name="scheduled_at"]'));
 }
 </script>
 

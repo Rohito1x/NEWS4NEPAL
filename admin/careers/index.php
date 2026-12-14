@@ -206,7 +206,7 @@ require_once __DIR__ . '/../includes/header.php';
                                 <div class="text-slate-400"><?= htmlspecialchars($j['experience_level']) ?></div>
                             </td>
                             <td class="p-3 text-xs text-slate-400">
-                                <?= $j['deadline'] ? date('M j, Y', strtotime($j['deadline'])) : 'Open Until Filled' ?>
+                                <?= $j['deadline'] ? htmlspecialchars(NepaliDate::format($j['deadline']), ENT_QUOTES, 'UTF-8') : 'Open Until Filled' ?>
                             </td>
                             <td class="p-3">
                                 <a href="?tab=applications" class="px-2.5 py-1 rounded-full text-xs font-bold <?= $j['applications_count'] > 0 ? 'bg-brand-500/20 text-brand-400' : 'bg-slate-800 text-slate-400' ?>">
@@ -366,7 +366,7 @@ require_once __DIR__ . '/../includes/header.php';
                             </div>
                             <div class="text-xs text-slate-400 mt-1">
                                 Applied for: <strong class="text-brand-400"><?= htmlspecialchars($app['job_title']) ?></strong> (<?= htmlspecialchars($app['department']) ?>)
-                                • <span class="text-slate-500"><?= date('M j, Y, g:i A', strtotime($app['created_at'])) ?></span>
+                                • <span class="text-slate-500"><?= htmlspecialchars(NepaliDate::format($app['created_at'], false, true), ENT_QUOTES, 'UTF-8') ?></span>
                             </div>
                         </div>
 
@@ -430,5 +430,11 @@ require_once __DIR__ . '/../includes/header.php';
         <?php endif; ?>
     </div>
 <?php endif; ?>
+
+<script>
+if (window.NepaliDate) {
+    window.NepaliDate.attachPicker(document.querySelector('[name="deadline"]'));
+}
+</script>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

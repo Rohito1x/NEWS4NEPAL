@@ -29,7 +29,8 @@ switch ($action) {
             echo json_encode(['success' => false, 'message' => 'No file uploaded or upload error']);
             exit;
         }
-        $result = FileUpload::upload($_FILES['file'], 'news/featured');
+        $useWatermark = ($_POST['watermark_logo'] ?? '1') !== '0';
+        $result = FileUpload::upload($_FILES['file'], 'news/featured', ['watermark' => $useWatermark]);
         if ($result['success']) {
             echo json_encode([
                 'success' => true,
@@ -49,7 +50,8 @@ switch ($action) {
             echo json_encode(['success' => false, 'message' => 'No files uploaded']);
             exit;
         }
-        $results = FileUpload::bulkUpload($_FILES['files'], 'news/gallery');
+        $useWatermark = ($_POST['watermark_logo'] ?? '1') !== '0';
+        $results = FileUpload::bulkUpload($_FILES['files'], 'news/gallery', ['watermark' => $useWatermark]);
         $uploaded = [];
         foreach ($results as $r) {
             if ($r['success']) {

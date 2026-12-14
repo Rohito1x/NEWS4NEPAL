@@ -3,6 +3,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 require_once __DIR__ . '/../backend/include/settings_helper.php';
+require_once __DIR__ . '/../backend/include/nepali_date.php';
 require_once __DIR__ . '/language.php';
 
 $currentLanguage = Language::get();
@@ -22,7 +23,7 @@ if (!isset($pageTitle)) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8'); ?> | <?= htmlspecialchars($siteSettings['site_name'] ?? 'News4Nepal', ENT_QUOTES, 'UTF-8') ?></title>
     <link rel="icon" type="image/png" href="assets/images/logo.png?v=2">
-    <link rel="stylesheet" href="assets/css/style.css?v=2">
+    <link rel="stylesheet" href="assets/css/style.css?v=3">
     <?php SettingsStore::renderThemeHead(); ?>
 </head>
 <body>
@@ -34,9 +35,9 @@ if (!isset($pageTitle)) {
         <div class="news-utility-left">
             <div class="utility-item" id="liveClockWidget">
                 <span>📅</span>
-                <span id="currentDateDisplay"><?= date('l, F j, Y') ?></span>
+                <span id="currentDateDisplay"><?= htmlspecialchars(NepaliDate::currentBsDate(true), ENT_QUOTES, 'UTF-8') ?></span>
                 <span class="text-slate-500">•</span>
-                <span id="currentTimeDisplay" style="font-weight:700; color:#f1f5f9;"><?= date('H:i') ?> NPT</span>
+                <span id="currentTimeDisplay" style="font-weight:700; color:#f1f5f9;"><?= htmlspecialchars(NepaliDate::toDevanagariDigits(date('H:i')), ENT_QUOTES, 'UTF-8') ?> NPT</span>
             </div>
             <div class="utility-item" id="topbarWeatherWidget">
                 <span>📍</span>

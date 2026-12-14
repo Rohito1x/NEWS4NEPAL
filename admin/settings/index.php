@@ -650,7 +650,7 @@ $tabs = [
                         <option value="">-- Choose Article (Active when Pinned is selected) --</option>
                         <?php foreach ($publishedArticles as $art): ?>
                             <option value="<?= $art['id'] ?>" <?= ($settings['layout']['layout_hero_article_id'] ?? '') === $art['id'] ? 'selected' : '' ?>>
-                                <?= htmlspecialchars(mb_substr($art['title'], 0, 75)) ?> (<?= date('M j, Y', strtotime($art['published_at'])) ?>)
+                                <?= htmlspecialchars(mb_substr($art['title'], 0, 75)) ?> (<?= htmlspecialchars(NepaliDate::format($art['published_at']), ENT_QUOTES, 'UTF-8') ?>)
                             </option>
                         <?php endforeach; ?>
                     </select>

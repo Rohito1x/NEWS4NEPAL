@@ -4,6 +4,7 @@ require_once __DIR__ . '/../../backend/config/database.php';
 require_once __DIR__ . '/../../backend/core/Auth.php';
 require_once __DIR__ . '/../../backend/core/Security.php';
 require_once __DIR__ . '/../../backend/include/content_store.php';
+require_once __DIR__ . '/../../backend/include/nepali_date.php';
 
 $config = require __DIR__ . '/../../backend/config/app.php';
 Database::init($config['database']);
@@ -83,6 +84,7 @@ $menuDirMap = [
         }
     </script>
     <link rel="stylesheet" href="<?= $siteRoot ?>/assets/css/admin.css">
+    <script src="<?= $siteRoot ?>/assets/js/nepali-date.js?v=1"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased">
 <div class="flex h-screen overflow-hidden">
@@ -142,6 +144,9 @@ $menuDirMap = [
                 <span class="text-xs uppercase tracking-wider font-semibold text-slate-400">Admin Portal</span>
                 <span class="text-slate-600">/</span>
                 <span class="text-sm font-semibold text-white"><?= $pageTitle ?? 'Dashboard' ?></span>
+                <span class="hidden md:inline-flex items-center gap-1.5 ml-2 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800/90 text-emerald-400 border border-slate-700/80">
+                    📅 <?= htmlspecialchars(NepaliDate::currentBsDate(true), ENT_QUOTES, 'UTF-8') ?>
+                </span>
             </div>
 
             <div class="flex items-center gap-3">

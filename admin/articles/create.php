@@ -41,8 +41,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($title)) $errors[] = 'Title is required.';
 
     $featured_image = trim($_POST['existing_featured_image'] ?? '');
+    $useWatermark = !empty($_POST['watermark_logo']);
     if (isset($_FILES['featured_image']) && $_FILES['featured_image']['error'] === UPLOAD_ERR_OK) {
-        $uploadResult = FileUpload::upload($_FILES['featured_image'], 'news/featured');
+        $uploadResult = FileUpload::upload($_FILES['featured_image'], 'news/featured', ['watermark' => $useWatermark]);
         if ($uploadResult['success']) {
             $featured_image = $uploadResult['path'];
         } else {
@@ -239,8 +240,10 @@ $positions = $pdo->query("SELECT id, name, slug FROM publish_positions ORDER BY 
                         <input name="scheduled_at" type="datetime-local" class="input">
                     </div>
                     <div>
-                        <label class="input-label">Publish Date (manual override)</label>
-                        <input name="publish_date" type="datetime-local" class="input">
+                        <label class="input-label">Date (BS)</label>
+                        <div class="input" style="background: #f8fafc; color: #334155; cursor: default;">
+                            <?= htmlspecialchars(NepaliDate::currentBsDate(true), ENT_QUOTES, 'UTF-8') ?>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -282,14 +285,28 @@ $positions = $pdo->query("SELECT id, name, slug FROM publish_positions ORDER BY 
             <!-- Featured Image -->
             <div class="card">
                 <h4 class="card-title">Featured Image</h4>
-                <div id="featuredPreview" class="<?= !empty($_POST['existing_featured_image']) ? '' : 'hidden' ?> mb-3">
-                    <img src="<?= !empty($_POST['existing_featured_image']) ? '/Newss channel/' . htmlspecialchars($_POST['existing_featured_image']) : '' ?>" alt="" class="w-full h-44 object-cover rounded-lg border border-slate-700">
+                <div id="featuredPreview" class="<?= !empty($_POST['existing_featured_image']) && $_POST['existing_featured_image'] !== 'new' && $_POST['existing_featured_image'] !== '__remove__' ? '' : 'hidden' ?> mb-3">
+                    <div class="relative overflow-hidden rounded-lg border border-slate-700 bg-slate-900">
+                        <img src="<?= !empty($_POST['existing_featured_image']) && $_POST['existing_featured_image'] !== 'new' && $_POST['existing_featured_image'] !== '__remove__' ? $siteRoot . '/' . htmlspecialchars($_POST['existing_featured_image']) : '' ?>" alt="" class="w-full h-44 object-cover block">
+                        <img id="featuredWatermarkOverlay" src="<?= $siteRoot ?>/assets/images/logo.png?v=2" alt="News4Nepal Watermark" class="hidden absolute bottom-2 right-2 h-9 w-auto pointer-events-none drop-shadow">
+                    </div>
                     <button type="button" onclick="removeFeaturedImage()" class="text-xs text-red-400 mt-1 hover:text-red-300">Remove</button>
+                </div>
+                <div id="featuredFallbackBadge" class="<?= !empty($_POST['existing_featured_image']) && $_POST['existing_featured_image'] !== 'new' && $_POST['existing_featured_image'] !== '__remove__' ? 'hidden' : '' ?> mb-3 flex items-center gap-3 rounded-lg border border-slate-700/80 bg-slate-900/80 p-2.5">
+                    <img src="<?= $siteRoot ?>/assets/images/logo.png?v=2" alt="News4Nepal Logo" class="h-11 w-14 object-contain rounded bg-slate-950 p-1 border border-slate-800">
+                    <div class="text-xs text-slate-400 leading-snug">
+                        <div class="font-semibold text-slate-200">News4Nepal Default Logo</div>
+                        <div>Shown automatically if no photo is uploaded.</div>
+                    </div>
                 </div>
                 <div class="dropzone" id="featuredDropzone" onclick="document.getElementById('featuredInput').click()" ondragover="event.preventDefault()" ondrop="handleFeaturedDrop(event)">
                     <p class="text-sm text-slate-400">Click or drag image here</p>
                     <p class="text-xs text-slate-600 mt-1">JPG, PNG, WebP — Max 10MB</p>
                 </div>
+                <label class="flex items-center gap-2 text-xs text-emerald-400 mt-3 cursor-pointer">
+                    <input type="checkbox" name="watermark_logo" id="watermarkLogoCheck" value="1" checked class="rounded border-slate-600 bg-slate-800 text-emerald-500">
+                    <span>Stamp News4Nepal logo watermark on uploaded photo</span>
+                </label>
                 <input type="file" name="featured_image" id="featuredInput" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="previewFeaturedImage(this)">
                 <input type="hidden" name="existing_featured_image" id="existingFeaturedImage" value="<?= htmlspecialchars($_POST['existing_featured_image'] ?? '') ?>">
             </div>
@@ -446,10 +463,24 @@ function previewFeaturedImage(input) {
         const preview = document.getElementById('featuredPreview');
         preview.querySelector('img').src = e.target.result;
         preview.classList.remove('hidden');
+        const fallback = document.getElementById('featuredFallbackBadge');
+        if (fallback) fallback.classList.add('hidden');
+        syncWatermarkOverlay();
         document.getElementById('existingFeaturedImage').value = 'new';
     };
     reader.readAsDataURL(file);
 }
+
+function syncWatermarkOverlay() {
+    const overlay = document.getElementById('featuredWatermarkOverlay');
+    const check = document.getElementById('watermarkLogoCheck');
+    const hasNewFile = document.getElementById('featuredInput')?.files?.length > 0;
+    if (overlay && check) {
+        overlay.classList.toggle('hidden', !(check.checked && hasNewFile));
+    }
+}
+
+document.getElementById('watermarkLogoCheck')?.addEventListener('change', syncWatermarkOverlay);
 
 function handleFeaturedDrop(e) {
     e.preventDefault();
@@ -461,6 +492,9 @@ function removeFeaturedImage() {
     document.getElementById('featuredPreview').classList.add('hidden');
     document.getElementById('featuredPreview').querySelector('img').src = '';
     document.getElementById('featuredInput').value = '';
+    const fallback = document.getElementById('featuredFallbackBadge');
+    if (fallback) fallback.classList.remove('hidden');
+    syncWatermarkOverlay();
     document.getElementById('existingFeaturedImage').value = '__remove__';
 }
 
@@ -574,5 +608,9 @@ function validateForm(e) {
 document.querySelector('[name="status"]').addEventListener('change', function() {
     toggleSchedule(this.value);
 });
+
+if (window.NepaliDate) {
+    window.NepaliDate.attachPicker(document.querySelector('[name="scheduled_at"]'));
+}
 </script>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

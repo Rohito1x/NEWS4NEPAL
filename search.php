@@ -102,16 +102,18 @@ include_once __DIR__ . '/includes/header.php';
             <?php if (!empty($results)): ?>
                 <div class="news-grid">
                     <?php foreach ($results as $item): 
-                        $img = !empty($item['featured_image']) ? htmlspecialchars($item['featured_image']) : 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=800&q=80';
+                        $hasImg = !empty($item['featured_image']);
+                        $img = $hasImg ? htmlspecialchars($item['featured_image'], ENT_QUOTES, 'UTF-8') : 'assets/images/logo.png?v=2';
+                        $imgClass = $hasImg ? '' : 'is-logo-fallback';
                         $title = htmlspecialchars($item['title'] ?? 'Untitled');
                         $excerpt = htmlspecialchars($item['excerpt'] ?? '');
                         $catName = htmlspecialchars($item['category_name'] ?? 'News');
                         $slug = urlencode($item['slug'] ?? '');
-                        $dateStr = !empty($item['published_at']) ? date('M j, Y', strtotime($item['published_at'])) : '';
+                        $dateStr = !empty($item['published_at']) ? htmlspecialchars(NepaliDate::format($item['published_at']), ENT_QUOTES, 'UTF-8') : '';
                     ?>
                     <article class="news-card">
                         <div class="news-card-image">
-                            <img src="<?= $img ?>" alt="<?= $title ?>" loading="lazy">
+                            <img src="<?= $img ?>" class="<?= $imgClass ?>" alt="<?= $title ?>" loading="lazy" onerror="this.src='assets/images/logo.png?v=2'; this.classList.add('is-logo-fallback');">
                         </div>
                         <div class="news-card-content">
                             <span class="news-category" style="color:#e8231a;"><?= strtoupper($catName) ?></span>

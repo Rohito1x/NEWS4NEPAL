@@ -30,7 +30,7 @@ $logs = $stmt->fetchAll();
         <tbody>
             <?php foreach ($logs as $l): ?>
             <tr>
-                <td class="text-xs text-slate-400"><?= date('M j, g:i A', strtotime($l['created_at'])) ?></td>
+                <td class="text-xs text-slate-400"><?= htmlspecialchars(NepaliDate::format($l['created_at'], false, true), ENT_QUOTES, 'UTF-8') ?></td>
                 <td class="text-slate-300"><?= htmlspecialchars($l['user_name'] ?? '—') ?></td>
                 <td class="text-white font-medium"><?= htmlspecialchars($l['action']) ?></td>
                 <td class="text-slate-400 text-xs"><?= htmlspecialchars($l['resource_type'] ?? '') ?><?= $l['resource_id'] ? ' #'.htmlspecialchars($l['resource_id']) : '' ?></td>

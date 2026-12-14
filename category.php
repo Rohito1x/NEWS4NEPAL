@@ -101,16 +101,18 @@ include_once 'includes/header.php';
     <div class="news-grid" style="margin-top: 35px;">
         <?php if (!empty($filteredNews)): ?>
             <?php foreach ($filteredNews as $news): 
-                $img = !empty($news['featured_image']) ? htmlspecialchars($news['featured_image'], ENT_QUOTES, 'UTF-8') : 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=800&q=80';
+                $hasImg = !empty($news['featured_image']);
+                $img = $hasImg ? htmlspecialchars($news['featured_image'], ENT_QUOTES, 'UTF-8') : 'assets/images/logo.png?v=2';
+                $imgClass = $hasImg ? '' : 'is-logo-fallback';
                 $title = htmlspecialchars($news['title'] ?? 'Untitled News', ENT_QUOTES, 'UTF-8');
                 $excerpt = htmlspecialchars($news['excerpt'] ?? '', ENT_QUOTES, 'UTF-8');
                 $cat = htmlspecialchars($news['category_name'] ?? $pageTitle, ENT_QUOTES, 'UTF-8');
                 $articleUrl = 'article.php?slug=' . urlencode($news['slug'] ?? '');
-                $date = !empty($news['published_at']) ? strtoupper(date('M j, Y', strtotime($news['published_at']))) : '';
+                $date = !empty($news['published_at']) ? htmlspecialchars(NepaliDate::format($news['published_at']), ENT_QUOTES, 'UTF-8') : '';
             ?>
                 <article class="news-card" data-category="<?php echo htmlspecialchars(strtolower($news['category_slug'] ?? $slug), ENT_QUOTES, 'UTF-8'); ?>">
                     <div class="news-card-image">
-                        <img src="<?php echo $img; ?>" alt="<?php echo $title; ?>" loading="lazy">
+                        <img src="<?php echo $img; ?>" class="<?php echo $imgClass; ?>" alt="<?php echo $title; ?>" loading="lazy" onerror="this.src='assets/images/logo.png?v=2'; this.classList.add('is-logo-fallback');">
                     </div>
                     <div class="news-card-content">
                         <span class="news-category" style="color: #e8231a;"><?php echo $cat; ?></span>

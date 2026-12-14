@@ -4,6 +4,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 require_once __DIR__ . '/includes/language.php';
 require_once __DIR__ . '/backend/include/settings_helper.php';
+require_once __DIR__ . '/backend/include/nepali_date.php';
 
 $currentLanguage = Language::get();
 $siteSettings = SettingsStore::getAll();
@@ -118,7 +119,7 @@ if ($ogArticle) {
 <?php endif; ?>
 
     <link rel="stylesheet"
-          href="assets/css/style.css?v=2">
+          href="assets/css/style.css?v=3">
     <?php SettingsStore::renderThemeHead(); ?>
 
 </head>
@@ -132,9 +133,9 @@ if ($ogArticle) {
     <div class="news-utility-left">
         <div class="utility-item" id="liveClockWidget">
             <span>📅</span>
-            <span id="currentDateDisplay"><?= date('l, F j, Y') ?></span>
+            <span id="currentDateDisplay"><?= htmlspecialchars(NepaliDate::currentBsDate(true), ENT_QUOTES, 'UTF-8') ?></span>
             <span class="text-slate-500">•</span>
-            <span id="currentTimeDisplay" style="font-weight:700; color:#f1f5f9;"><?= date('H:i') ?> NPT</span>
+            <span id="currentTimeDisplay" style="font-weight:700; color:#f1f5f9;"><?= htmlspecialchars(NepaliDate::toDevanagariDigits(date('H:i')), ENT_QUOTES, 'UTF-8') ?> NPT</span>
         </div>
         <div class="utility-item" id="topbarWeatherWidget">
             <span>📍</span>
@@ -1061,11 +1062,18 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             articleImage.src =
                 article.featured_image;
+            articleImage.classList.remove("is-logo-fallback");
 
         } else {
 
-            articleImage.style.display = "none";
+            articleImage.src =
+                "assets/images/logo.png?v=2";
+            articleImage.classList.add("is-logo-fallback");
         }
+        articleImage.onerror = function () {
+            this.src = "assets/images/logo.png?v=2";
+            this.classList.add("is-logo-fallback");
+        };
 
 
         articleImage.alt =
@@ -1464,22 +1472,14 @@ document.addEventListener("DOMContentLoaded", async function () {
             return "";
         }
 
-        const date =
-            new Date(dateString);
-
-        if (isNaN(date.getTime())) {
-            return dateString;
+        if (window.NepaliDate) {
+            const bs = window.NepaliDate.format(dateString);
+            if (bs) {
+                return "प्रकाशित मिति: " + bs;
+            }
         }
 
-        return "Published " +
-            date.toLocaleDateString(
-                "en-US",
-                {
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric"
-                }
-            );
+        return dateString;
     }
 
 
@@ -1519,16 +1519,21 @@ document.addEventListener("DOMContentLoaded", async function () {
             if (data.success && Array.isArray(data.data)) {
                 const stories = data.data.filter(item => item.id !== currentId).slice(0, 3);
                 if (stories.length > 0) {
-                    relatedGrid.innerHTML = stories.map(story => `
+                    relatedGrid.innerHTML = stories.map(story => {
+                        const hasImg = Boolean(story.featured_image && String(story.featured_image).trim() !== '');
+                        const imgSrc = hasImg ? story.featured_image : 'assets/images/logo.png?v=2';
+                        const imgCls = hasImg ? '' : 'is-logo-fallback';
+                        return `
                         <article class="related-card">
-                            <img src="${story.featured_image || 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=800&q=80'}" alt="${escapeHtmlText(story.title)}">
+                            <img src="${imgSrc}" class="${imgCls}" alt="${escapeHtmlText(story.title)}" onerror="this.src='assets/images/logo.png?v=2'; this.classList.add('is-logo-fallback');">
                             <div>
                                 <span>${escapeHtmlText(story.category_name || 'NEWS')}</span>
                                 <h3>${escapeHtmlText(story.title)}</h3>
                                 <a href="article.php?slug=${encodeURIComponent(story.slug)}">Read Story →</a>
                             </div>
                         </article>
-                    `).join('');
+                    `;
+                    }).join('');
                 }
             }
         } catch (err) {
@@ -1666,7 +1671,8 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 </script>
 
-<script src="assets/js/script.js?v=2"></script>
+<script src="assets/js/nepali-date.js?v=1"></script>
+<script src="assets/js/script.js?v=3"></script>
 
 </body>
 

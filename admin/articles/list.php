@@ -118,9 +118,9 @@ function paginationUrl($overrides) {
                 <tr>
                     <td>
                         <?php if ($a['featured_image']): ?>
-                            <img src="<?= $siteRoot ?>/<?= htmlspecialchars($a['featured_image']) ?>" alt="" class="w-12 h-8 object-cover rounded">
+                            <img src="<?= $siteRoot ?>/<?= htmlspecialchars($a['featured_image']) ?>" alt="" class="w-12 h-8 object-cover rounded" onerror="this.src='<?= $siteRoot ?>/assets/images/logo.png?v=2'; this.classList.remove('object-cover'); this.classList.add('object-contain','bg-slate-900','p-0.5');">
                         <?php else: ?>
-                            <div class="w-12 h-8 rounded bg-slate-700 flex items-center justify-center text-xs text-slate-500">—</div>
+                            <img src="<?= $siteRoot ?>/assets/images/logo.png?v=2" alt="News4Nepal" title="Default News4Nepal Logo" class="w-12 h-8 object-contain rounded bg-slate-900 p-0.5 border border-slate-700">
                         <?php endif; ?>
                     </td>
                     <td class="font-medium text-white max-w-[250px]">
@@ -132,7 +132,7 @@ function paginationUrl($overrides) {
                     <td><span class="<?= $a['status']==='published'?'badge-green':($a['status']==='draft'?'badge-yellow':($a['status']==='scheduled'?'badge-blue':'badge-gray')) ?>"><?= $a['status'] ?></span></td>
                     <td><?= number_format($a['views']) ?></td>
                     <td class="text-slate-400"><?= $a['comment_count'] ?></td>
-                    <td class="text-xs text-slate-400"><?= date('M j, Y', strtotime($a['published_at'] ?? $a['created_at'])) ?></td>
+                    <td class="text-xs text-slate-400"><?= htmlspecialchars(NepaliDate::format($a['published_at'] ?? $a['created_at']), ENT_QUOTES, 'UTF-8') ?></td>
                     <td>
                         <div class="flex gap-1">
                             <a href="edit.php?id=<?= $a['id'] ?>" class="btn-ghost btn-sm">Edit</a>

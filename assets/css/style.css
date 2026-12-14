@@ -6230,3 +6230,10 @@ body {
     }
 }
 
+/* Default Logo Fallback on News Thumbnails & Hero Images */
+img.is-logo-fallback {
+    object-fit: contain !important;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
+    padding: 18px !important;
+}
+

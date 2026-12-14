@@ -127,7 +127,7 @@ try {
                             </td>
                             <td class="text-slate-400"><?= htmlspecialchars($a['author'] ?? '—') ?></td>
                             <td><?= number_format($a['views']) ?></td>
-                            <td class="text-slate-400 text-xs"><?= date('M j, Y', strtotime($a['published_at'] ?? $a['created_at'])) ?></td>
+                            <td class="text-slate-400 text-xs"><?= htmlspecialchars(NepaliDate::format($a['published_at'] ?? $a['created_at']), ENT_QUOTES, 'UTF-8') ?></td>
                             <td><a href="articles/edit.php?id=<?= $a['id'] ?>" class="text-brand-400 hover:underline text-xs">Edit</a></td>
                         </tr>
                         <?php endforeach; ?>
@@ -172,7 +172,7 @@ try {
                         <div class="text-sm text-slate-300"><?= htmlspecialchars($log['action']) ?></div>
                         <div class="text-xs text-slate-500"><?= htmlspecialchars($log['resource_type'] ?? '') ?><?= $log['resource_id'] ? ' #'.htmlspecialchars($log['resource_id']) : '' ?></div>
                     </div>
-                    <div class="text-xs text-slate-500 flex-shrink-0"><?= date('M j, g:i A', strtotime($log['created_at'])) ?></div>
+                    <div class="text-xs text-slate-500 flex-shrink-0"><?= htmlspecialchars(NepaliDate::format($log['created_at'], false, true), ENT_QUOTES, 'UTF-8') ?></div>
                 </div>
                 <?php endforeach; ?>
             </div>

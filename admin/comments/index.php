@@ -64,7 +64,7 @@ $comments = $stmt->fetchAll();
             <div class="flex items-start justify-between mb-3">
                 <div>
                     <span class="font-semibold text-white"><?= htmlspecialchars($c['guest_name'] ?: ($c['user_id'] ? 'User' : 'Anonymous')) ?></span>
-                    <span class="text-xs text-slate-500 ml-2"><?= date('M j, g:i A', strtotime($c['created_at'])) ?></span>
+                    <span class="text-xs text-slate-500 ml-2"><?= htmlspecialchars(NepaliDate::format($c['created_at'], false, true), ENT_QUOTES, 'UTF-8') ?></span>
                     <span class="ml-2 badge <?= $c['status']==='approved'?'badge-green':($c['status']==='pending'?'badge-yellow':($c['status']==='spam'?'badge-red':'badge-gray')) ?>"><?= $c['status'] ?></span>
                 </div>
                 <div class="flex gap-1">

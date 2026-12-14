@@ -126,8 +126,8 @@ $roles = $pdo->query("SELECT * FROM roles ORDER BY id")->fetchAll();
                 <td><span class="badge-blue"><?= htmlspecialchars($u['role_name']) ?></span></td>
                 <td><?= $u['two_factor_enabled'] ? '<span class="badge-green">Enabled</span>' : '<span class="badge-gray">Off</span>' ?></td>
                 <td><?= $u['is_active'] ? '<span class="badge-green">Active</span>' : '<span class="badge-red">Disabled</span>' ?></td>
-                <td class="text-xs text-slate-400"><?= $u['last_login_at'] ? date('M j, g:i A', strtotime($u['last_login_at'])) : '—' ?></td>
-                <td class="text-xs text-slate-400"><?= date('M j, Y', strtotime($u['created_at'])) ?></td>
+                <td class="text-xs text-slate-400"><?= $u['last_login_at'] ? htmlspecialchars(NepaliDate::format($u['last_login_at'], false, true), ENT_QUOTES, 'UTF-8') : '—' ?></td>
+                <td class="text-xs text-slate-400"><?= htmlspecialchars(NepaliDate::format($u['created_at']), ENT_QUOTES, 'UTF-8') ?></td>
                 <td>
                     <div class="flex gap-1">
                         <form method="post" class="inline">

@@ -72,6 +72,7 @@
     </div>
 </footer>
 
-<script src="assets/js/script.js?v=2"></script>
+<script src="assets/js/nepali-date.js?v=1"></script>
+<script src="assets/js/script.js?v=3"></script>
 </body>
 </html>

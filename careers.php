@@ -116,7 +116,7 @@ include_once __DIR__ . '/includes/header.php';
                                     <span><strong>Compensation:</strong> <strong class="salary-text"><?= htmlspecialchars($job['salary_range']) ?></strong></span>
                                     <?php if (!empty($job['deadline'])): ?>
                                         <span>•</span>
-                                        <span class="deadline-text"><strong>Deadline:</strong> <?= date('M j, Y', strtotime($job['deadline'])) ?></span>
+                                        <span class="deadline-text"><strong>Deadline:</strong> <?= htmlspecialchars(NepaliDate::format($job['deadline']), ENT_QUOTES, 'UTF-8') ?></span>
                                     <?php endif; ?>
                                 </div>
                             </div>

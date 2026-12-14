@@ -76,6 +76,14 @@ class FileUpload {
             }
 
             if (extension_loaded('gd')) {
+                $shouldWatermark = array_key_exists('watermark', $options)
+                    ? (bool)$options['watermark']
+                    : (strpos($subfolder, 'news/') === 0);
+
+                if ($shouldWatermark && self::applyLogoWatermark($destPath, $ext)) {
+                    $result['watermarked'] = true;
+                }
+
                 $webpResult = self::convertToWebP($destPath, $ext);
                 if ($webpResult) $result['webp_path'] = $webpResult;
                 $thumbResult = self::createThumbnail($destPath, $ext);
@@ -86,7 +94,114 @@ class FileUpload {
         return $result;
     }
 
-    public static function bulkUpload(array $files, string $subfolder = ''): array {
+    /**
+     * Load a GD image resource from path based on extension.
+     */
+    private static function loadGdImage(string $sourcePath, string $ext) {
+        switch ($ext) {
+            case 'jpg':
+            case 'jpeg':
+                return @imagecreatefromjpeg($sourcePath);
+            case 'png':
+                $img = @imagecreatefrompng($sourcePath);
+                if ($img) {
+                    imagepalettetotruecolor($img);
+                    imagealphablending($img, true);
+                    imagesavealpha($img, true);
+                }
+                return $img;
+            case 'gif':
+                return @imagecreatefromgif($sourcePath);
+            case 'webp':
+                return function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($sourcePath) : null;
+            default:
+                return null;
+        }
+    }
+
+    /**
+     * Save a GD image resource back to disk preserving format quality/alpha.
+     */
+    private static function saveGdImage($image, string $destPath, string $ext): bool {
+        switch ($ext) {
+            case 'jpg':
+            case 'jpeg':
+                return @imagejpeg($image, $destPath, 90);
+            case 'png':
+                imagesavealpha($image, true);
+                return @imagepng($image, $destPath, 6);
+            case 'gif':
+                return @imagegif($image, $destPath);
+            case 'webp':
+                imagesavealpha($image, true);
+                return function_exists('imagewebp') ? @imagewebp($image, $destPath, 88) : false;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Stamp the News4Nepal logo cleanly onto the bottom-right corner of uploaded news photos.
+     */
+    public static function applyLogoWatermark(string $sourcePath, string $ext): bool {
+        if (!extension_loaded('gd') || !file_exists($sourcePath)) {
+            return false;
+        }
+
+        $logoPath = self::getBaseDir() . 'assets' . DIRECTORY_SEPARATOR . 'images' . DIRECTORY_SEPARATOR . 'logo.png';
+        if (!file_exists($logoPath)) {
+            return false;
+        }
+
+        $base = self::loadGdImage($sourcePath, $ext);
+        $logo = @imagecreatefrompng($logoPath);
+        if (!$base || !$logo) {
+            if ($base) imagedestroy($base);
+            if ($logo) imagedestroy($logo);
+            return false;
+        }
+
+        $baseW = imagesx($base);
+        $baseH = imagesy($base);
+        $logoW = imagesx($logo);
+        $logoH = imagesy($logo);
+
+        if ($baseW < 80 || $baseH < 80 || $logoW < 1 || $logoH < 1) {
+            imagedestroy($base);
+            imagedestroy($logo);
+            return false;
+        }
+
+        $targetW = max(52, min(200, (int)round($baseW * 0.16)));
+        $targetH = max(1, (int)round($targetW * ($logoH / $logoW)));
+        $maxLogoH = max(32, (int)round($baseH * 0.24));
+        if ($targetH > $maxLogoH) {
+            $targetH = $maxLogoH;
+            $targetW = max(1, (int)round($targetH * ($logoW / $logoH)));
+        }
+
+        $marginX = max(12, (int)round($baseW * 0.025));
+        $marginY = max(12, (int)round($baseH * 0.025));
+        if ($targetW + ($marginX * 2) > $baseW || $targetH + ($marginY * 2) > $baseH) {
+            imagedestroy($base);
+            imagedestroy($logo);
+            return false;
+        }
+
+        $destX = $baseW - $targetW - $marginX;
+        $destY = $baseH - $targetH - $marginY;
+
+        imagealphablending($base, true);
+        imagecopyresampled($base, $logo, $destX, $destY, 0, 0, $targetW, $targetH, $logoW, $logoH);
+
+        $saved = self::saveGdImage($base, $sourcePath, $ext);
+        imagedestroy($base);
+        imagedestroy($logo);
+
+        return $saved;
+    }
+
+    public static function bulkUpload(array $files, string $subfolder = '', array $options = []): array {
         $results = [];
         if (!isset($files['name']) || !is_array($files['name'])) {
             return $results;
@@ -100,7 +215,7 @@ class FileUpload {
                     'error' => $files['error'][$i],
                     'size' => $files['size'][$i],
                 ];
-                $results[] = self::upload($file, $subfolder);
+                $results[] = self::upload($file, $subfolder, $options);
             }
         }
         return $results;
@@ -109,20 +224,7 @@ class FileUpload {
     public static function convertToWebP(string $sourcePath, string $ext): ?string {
         if (!extension_loaded('gd') || !function_exists('imagewebp')) return null;
         $quality = self::$config['webp_quality'] ?? 85;
-        $image = null;
-        switch ($ext) {
-            case 'jpg':
-            case 'jpeg':
-                $image = @imagecreatefromjpeg($sourcePath); break;
-            case 'png':
-                $image = @imagecreatefrompng($sourcePath);
-                if ($image) { imagepalettetotruecolor($image); imagealphablending($image, true); imagesavealpha($image, true); }
-                break;
-            case 'gif':
-                $image = @imagecreatefromgif($sourcePath); break;
-            case 'webp':
-                $image = @imagecreatefromwebp($sourcePath); break;
-        }
+        $image = self::loadGdImage($sourcePath, $ext);
         if (!$image) return null;
 
         $webpPath = preg_replace('/\.(jpg|jpeg|png|gif|webp)$/i', '.webp', $sourcePath);
@@ -143,13 +245,7 @@ class FileUpload {
         $imageInfo = @getimagesize($sourcePath);
         if (!$imageInfo) return null;
         [$origWidth, $origHeight] = $imageInfo;
-        $image = null;
-        switch ($ext) {
-            case 'jpg': case 'jpeg': $image = @imagecreatefromjpeg($sourcePath); break;
-            case 'png': $image = @imagecreatefrompng($sourcePath); break;
-            case 'gif': $image = @imagecreatefromgif($sourcePath); break;
-            default: return null;
-        }
+        $image = self::loadGdImage($sourcePath, $ext);
         if (!$image) return null;
         $ratio = min($thumbWidth / $origWidth, $thumbHeight / $origHeight);
         $newWidth = max(1, (int)round($origWidth * $ratio));

@@ -75,15 +75,17 @@ require_once __DIR__ . '/includes/header.php';
             <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px;">
                 <?php foreach ($trendingNews as $item): ?>
                     <?php
-                        $img = !empty($item['featured_image']) ? htmlspecialchars($item['featured_image']) : 'assets/images/placeholder.jpg';
-                        $pubDate = !empty($item['published_at']) ? date('M j, Y', strtotime($item['published_at'])) : '';
+                        $hasImg = !empty($item['featured_image']);
+                        $img = $hasImg ? htmlspecialchars($item['featured_image'], ENT_QUOTES, 'UTF-8') : 'assets/images/logo.png?v=2';
+                        $imgClass = $hasImg ? '' : 'is-logo-fallback';
+                        $pubDate = !empty($item['published_at']) ? htmlspecialchars(NepaliDate::format($item['published_at']), ENT_QUOTES, 'UTF-8') : '';
                         $articleUrl = 'article.php?slug=' . urlencode($item['slug'] ?? '') . '&id=' . (int)$item['id'];
                     ?>
                     <article style="background: var(--bg-card, #ffffff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; transition: transform 0.2s, box-shadow 0.2s;">
                         <a href="<?= $articleUrl ?>" style="display: block; position: relative; overflow: hidden; aspect-ratio: 16/9; background: #e2e8f0;">
-                            <img src="<?= $img ?>" alt="<?= htmlspecialchars($item['title']) ?>" 
+                            <img src="<?= $img ?>" class="<?= $imgClass ?>" alt="<?= htmlspecialchars($item['title']) ?>" 
                                  style="width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s;"
-                                 onerror="this.src='assets/images/placeholder.jpg'">
+                                 onerror="this.src='assets/images/logo.png?v=2'; this.classList.add('is-logo-fallback');">
                             <?php if (!empty($item['category_name'])): ?>
                                 <span style="position: absolute; bottom: 8px; left: 8px; background: rgba(0,0,0,0.75); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; text-transform: uppercase;">
                                     <?= htmlspecialchars($item['category_name']) ?>

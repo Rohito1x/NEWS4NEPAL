@@ -343,9 +343,11 @@ async function loadLatestNews() {
             const slug =
                 encodeURIComponent(article.slug || "");
 
-            let image =
-                article.featured_image ||
-                "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=800&q=80";
+            const hasFeaturedImage = Boolean(article.featured_image && String(article.featured_image).trim() !== "");
+            const image = hasFeaturedImage
+                ? article.featured_image
+                : "assets/images/logo.png?v=2";
+            const imgFallbackClass = hasFeaturedImage ? "" : "is-logo-fallback";
 
             newsHTML += `
 
@@ -359,7 +361,9 @@ async function loadLatestNews() {
                         <img
                             src="${image}"
                             alt="${title}"
+                            class="${imgFallbackClass}"
                             loading="lazy"
+                            onerror="this.src='assets/images/logo.png?v=2'; this.classList.add('is-logo-fallback');"
                         >
 
                     </div>
@@ -1323,6 +1327,17 @@ function initLiveClock() {
 
     function updateTime() {
         const now = new Date();
+        if (window.NepaliDate) {
+            const bs = window.NepaliDate.adToBs(now);
+            if (bs) {
+                const secNp = window.NepaliDate.toDevanagariDigits(bs.ss);
+                timeDisplay.textContent = `${bs.timeHmNp}:${secNp} NPT`;
+                if (dateDisplay) {
+                    dateDisplay.textContent = `${bs.weekday}, ${bs.yearNp} ${bs.monthName} ${bs.dayNp}`;
+                }
+                return;
+            }
+        }
         const hours = String(now.getHours()).padStart(2, '0');
         const minutes = String(now.getMinutes()).padStart(2, '0');
         const seconds = String(now.getSeconds()).padStart(2, '0');

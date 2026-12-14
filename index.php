@@ -3,6 +3,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 require_once __DIR__ . '/includes/language.php';
+require_once __DIR__ . '/backend/include/nepali_date.php';
 
 $currentLanguage = Language::get();
 require_once __DIR__ . '/backend/include/settings_helper.php';
@@ -76,7 +77,7 @@ function render_ad($ads, $position) {
     <title>News4Nepal</title>
 
     <link rel="icon" type="image/png" href="assets/images/logo.png?v=2">
-    <link rel="stylesheet" href="assets/css/style.css?v=2">
+    <link rel="stylesheet" href="assets/css/style.css?v=3">
     <?php SettingsStore::renderThemeHead(); ?>
 </head>
 
@@ -89,9 +90,9 @@ function render_ad($ads, $position) {
         <div class="news-utility-left">
             <div class="utility-item" id="liveClockWidget">
                 <span>📅</span>
-                <span id="currentDateDisplay"><?= date('l, F j, Y') ?></span>
+                <span id="currentDateDisplay"><?= htmlspecialchars(NepaliDate::currentBsDate(true), ENT_QUOTES, 'UTF-8') ?></span>
                 <span class="text-slate-500">•</span>
-                <span id="currentTimeDisplay" style="font-weight:700; color:#f1f5f9;"><?= date('H:i') ?> NPT</span>
+                <span id="currentTimeDisplay" style="font-weight:700; color:#f1f5f9;"><?= htmlspecialchars(NepaliDate::toDevanagariDigits(date('H:i')), ENT_QUOTES, 'UTF-8') ?> NPT</span>
             </div>
             <div class="utility-item" id="topbarWeatherWidget">
                 <span>📍</span>
@@ -1140,12 +1141,19 @@ async function loadHeroStory() {
                     : "TOP STORY";
         }
 
-        if (heroImage && article.featured_image) {
-            heroImage.src = article.featured_image;
-        }
-
         if (heroImage) {
+            if (article.featured_image) {
+                heroImage.src = article.featured_image;
+                heroImage.classList.remove("is-logo-fallback");
+            } else {
+                heroImage.src = "assets/images/logo.png?v=2";
+                heroImage.classList.add("is-logo-fallback");
+            }
             heroImage.alt = article.title || "News4Nepal";
+            heroImage.onerror = function () {
+                this.src = "assets/images/logo.png?v=2";
+                this.classList.add("is-logo-fallback");
+            };
         }
 
         if (heroReadStory && article.slug) {
@@ -1172,24 +1180,14 @@ function formatNewsDate(dateString) {
         return "";
     }
 
-
-    const date =
-        new Date(dateString);
-
-
-    if (isNaN(date.getTime())) {
-        return dateString;
+    if (window.NepaliDate) {
+        const bsFormatted = window.NepaliDate.format(dateString);
+        if (bsFormatted) {
+            return bsFormatted;
+        }
     }
 
-
-    return date.toLocaleDateString(
-        "en-US",
-        {
-            month: "short",
-            day: "numeric",
-            year: "numeric"
-        }
-    ).toUpperCase();
+    return dateString;
 
 }
 
@@ -1208,7 +1206,8 @@ function escapeHtml(text) {
 
 </script>
 
-<script src="assets/js/script.js?v=2"></script>
+<script src="assets/js/nepali-date.js?v=1"></script>
+<script src="assets/js/script.js?v=3"></script>
 
 
 </body>
