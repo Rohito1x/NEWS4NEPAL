@@ -31,6 +31,7 @@
             <a href="careers.php">Careers & Jobs</a>
             <a href="search.php">Search Archive</a>
             <a href="about.php">About Newsroom</a>
+            <a href="team.php">Our Team</a>
             <a href="contact.php">Contact & News Tips</a>
             <a href="rss.php">RSS News Feed</a>
         </div>

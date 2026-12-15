@@ -78,7 +78,7 @@ function render_ad($ads, $position) {
     <title>News4Nepal</title>
 
     <link rel="icon" type="image/png" href="assets/images/logo.png?v=2">
-    <link rel="stylesheet" href="assets/css/style.css?v=8">
+    <link rel="stylesheet" href="assets/css/style.css?v=9">
     <?php SettingsStore::renderThemeHead(); ?>
 </head>
 
@@ -1031,6 +1031,7 @@ function render_ad($ads, $position) {
             <a href="careers.php">Careers & Jobs</a>
             <a href="search.php">Search Archive</a>
             <a href="about.php">About Newsroom</a>
+            <a href="team.php">Our Team</a>
             <a href="contact.php">Contact & News Tips</a>
             <a href="rss.php">RSS Feed</a>
         </div>

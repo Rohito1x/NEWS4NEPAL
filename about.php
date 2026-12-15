@@ -2,8 +2,23 @@
 $pageTitle = 'About Us & Editorial Standards';
 $pageDescription = 'Learn about News4Nepal, operated by Explain Media Pvt. Ltd., our independent journalistic mission, and company registration details.';
 
+require_once __DIR__ . '/backend/config/database.php';
 require_once __DIR__ . '/backend/include/company_info.php';
 require_once __DIR__ . '/backend/include/settings_helper.php';
+require_once __DIR__ . '/backend/include/team_store.php';
+
+$config = require __DIR__ . '/backend/config/app.php';
+Database::init($config['database']);
+$teamMembers = [];
+try {
+    $pdo = Database::getConnection(false);
+    if ($pdo) {
+        $teamMembers = TeamStore::getAll($pdo, true, 6);
+    }
+} catch (\Throwable $e) {
+    error_log('About team query notice: ' . $e->getMessage());
+}
+
 include_once __DIR__ . '/includes/header.php';
 $liveContact = SettingsStore::contactInfo();
 ?>
@@ -57,9 +72,22 @@ $liveContact = SettingsStore::contactInfo();
             </ul>
 
             <div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:30px; border-top:1px solid #e2e8f0; padding-top:24px;">
-                <a href="careers.php" class="btn-primary-glow">Join Our Newsroom →</a>
+                <a href="team.php" class="btn-primary-glow">Meet Our Team →</a>
+                <a href="careers.php" class="btn-ghost" style="padding:12px 20px; font-weight:700; text-decoration:none; color:#0f172a; border:1px solid #cbd5e1; border-radius:8px;">Join Our Newsroom</a>
                 <a href="contact.php" class="btn-ghost" style="padding:12px 20px; font-weight:700; text-decoration:none; color:#0f172a; border:1px solid #cbd5e1; border-radius:8px;">Contact Editorial Desk</a>
             </div>
+        </div>
+
+        <!-- TEAM SECTION PREVIEW -->
+        <div class="about-team-section" id="team">
+            <div class="team-section-header">
+                <div>
+                    <span class="section-label">OUR TEAM</span>
+                    <h2>Editorial &amp; Leadership Team</h2>
+                </div>
+                <a href="team.php" class="view-all">View Full Team →</a>
+            </div>
+            <?php include __DIR__ . '/includes/team_cards.php'; ?>
         </div>
 
         <!-- COMPANY REGISTRATION & LEGAL DETAILS -->
