@@ -45,7 +45,7 @@
             <a href="category.php?slug=business">Business</a>
             <div class="footer-other-cats" id="footerOtherCatWrap">
                 <button type="button" class="footer-other-cat-btn" id="footerOtherCatBtn" aria-expanded="false">
-                    <span>Other Categories</span>
+                    <span>Other</span>
                     <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
                 </button>
                 <div class="footer-other-cat-menu" id="footerOtherCategories">

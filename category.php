@@ -74,7 +74,7 @@ include_once 'includes/header.php';
         <div class="section-header-actions">
             <div class="section-cat-dropdown" id="pageCategoryDropdownWrap">
                 <button type="button" class="section-cat-btn" id="pageCategoryDropdownBtn" aria-expanded="false" aria-haspopup="true">
-                    <span>Other Categories</span>
+                    <span>Other</span>
                     <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
                 </button>
                 <div class="section-cat-menu" id="pageCategoryDropdownMenu" role="menu">

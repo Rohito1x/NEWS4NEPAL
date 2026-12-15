@@ -214,7 +214,7 @@ if ($ogArticle) {
 
         <div class="nav-dropdown" id="otherCategoriesDropdownWrap">
             <button type="button" class="nav-dropdown-btn" id="otherCategoriesBtn" aria-expanded="false" aria-haspopup="true">
-                <span>Other Categories</span>
+                <span>Other</span>
                 <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
             </button>
             <div class="nav-dropdown-menu" id="otherCategoriesMenu" role="menu">
@@ -369,7 +369,7 @@ if ($ogArticle) {
         </div>
         <div class="mobile-dropdown" id="mobileOtherCatWrap">
             <button type="button" class="mobile-dropdown-btn" id="mobileOtherCatBtn" aria-expanded="false">
-                <span>Other Categories</span>
+                <span>Other</span>
                 <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
             </button>
             <div class="mobile-dropdown-list" id="mobileOtherCategories">
@@ -837,7 +837,7 @@ if ($ogArticle) {
             <a href="category.php?slug=business">Economy & Markets</a>
             <div class="footer-other-cats" id="footerOtherCatWrap">
                 <button type="button" class="footer-other-cat-btn" id="footerOtherCatBtn" aria-expanded="false">
-                    <span>Other Categories</span>
+                    <span>Other</span>
                     <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
                 </button>
                 <div class="footer-other-cat-menu" id="footerOtherCategories">
