@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/backend/config/database.php';
+require_once __DIR__ . '/backend/include/author_helper.php';
 $config = require __DIR__ . '/backend/config/app.php';
 Database::init($config['database']);
 
@@ -29,9 +30,10 @@ try {
                      WHERE n.status = 'published' 
                        AND (n.title LIKE :q OR n.excerpt LIKE :q OR n.content LIKE :q)";
         
+        $authorSelect = AuthorHelper::selectExpr($db);
         $sql = "SELECT n.id, n.title, n.slug, n.excerpt, n.featured_image, n.published_at, n.views,
                        c.name as category_name, c.slug as category_slug,
-                       COALESCE(u.full_name, u.username) as author_name
+                       {$authorSelect}
                 FROM news n
                 LEFT JOIN categories c ON n.category_id = c.id
                 LEFT JOIN users u ON n.author_id = u.id

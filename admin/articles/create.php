@@ -4,6 +4,7 @@ require_once __DIR__ . '/../../backend/config/database.php';
 require_once __DIR__ . '/../../backend/core/Auth.php';
 require_once __DIR__ . '/../../backend/core/Security.php';
 require_once __DIR__ . '/../../backend/core/FileUpload.php';
+require_once __DIR__ . '/../../backend/include/author_helper.php';
 
 $config = require __DIR__ . '/../../backend/config/app.php';
 $siteRoot = $config['app']['url'];
@@ -23,6 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $category_id = $_POST['category_id'] ?: null;
     $sub_category_id = $_POST['sub_category_id'] ?: null;
     $author_id = $_POST['author_id'] ?: Auth::userId();
+    $author_name = AuthorHelper::normalizeAuthorName($_POST['author_name'] ?? '');
     $action_override = $_POST['action'] ?? '';
     $status = ($action_override === 'draft' || $action_override === 'published') ? $action_override : ($_POST['status'] ?? 'draft');
     $meta_title = trim($_POST['meta_title'] ?? '');
@@ -72,12 +74,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             substr(bin2hex(random_bytes(6)), 0, 12)
         ]);
 
+        $hasCustomAuthorCol = AuthorHelper::ensureAuthorNameColumn($pdo);
+
         try {
             $pdo->beginTransaction();
 
-            $stmt = $pdo->prepare("INSERT INTO news (id, title, subtitle, slug, content, excerpt, featured_image, category_id, sub_category_id, author_id, status, meta_title, meta_description, meta_keywords, og_image, allow_comments, is_breaking, is_featured, is_hero, scheduled_at, published_at, reading_time, created_at, updated_at) VALUES (:id, :title, :subtitle, :slug, :content, :excerpt, :fi, :cat, :subcat, :author, :status, :mt, :md, :mk, :og, :ac, :breaking, :featured, :hero, :scheduled, :published, :rt, NOW(), NOW())");
+            $insertCols = "id, title, subtitle, slug, content, excerpt, featured_image, category_id, sub_category_id, author_id" . ($hasCustomAuthorCol ? ", author_name" : "") . ", status, meta_title, meta_description, meta_keywords, og_image, allow_comments, is_breaking, is_featured, is_hero, scheduled_at, published_at, reading_time, created_at, updated_at";
+            $insertVals = ":id, :title, :subtitle, :slug, :content, :excerpt, :fi, :cat, :subcat, :author" . ($hasCustomAuthorCol ? ", :author_name" : "") . ", :status, :mt, :md, :mk, :og, :ac, :breaking, :featured, :hero, :scheduled, :published, :rt, NOW(), NOW()";
+            $stmt = $pdo->prepare("INSERT INTO news ({$insertCols}) VALUES ({$insertVals})");
 
-            $stmt->execute([
+            $insertParams = [
                 ':id' => $id, ':title' => $title, ':subtitle' => $subtitle, ':slug' => $slug,
                 ':content' => $content, ':excerpt' => $excerpt,
                 ':fi' => $featured_image ?: null,
@@ -90,7 +96,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':scheduled' => $scheduled_at,
                 ':published' => ($status === 'published') ? date('Y-m-d H:i:s') : ($scheduled_at ?: null),
                 ':rt' => $reading_time,
-            ]);
+            ];
+            if ($hasCustomAuthorCol) {
+                $insertParams[':author_name'] = $author_name;
+            }
+            $stmt->execute($insertParams);
 
             // Save publish positions
             if (!empty($publish_positions)) {
@@ -278,6 +288,13 @@ $positions = $pdo->query("SELECT id, name, slug FROM publish_positions ORDER BY 
                                 <option value="<?= $u['id'] ?>" <?= ($_POST['author_id'] ?? Auth::userId()) == $u['id'] ? 'selected' : '' ?>><?= htmlspecialchars($u['full_name'] ?: $u['username']) ?></option>
                             <?php endforeach; ?>
                         </select>
+                    </div>
+                    <div>
+                        <label class="input-label">Author Name (Byline)</label>
+                        <input name="author_name" type="text" class="input" maxlength="150"
+                               value="<?= htmlspecialchars($_POST['author_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                               placeholder="e.g. Ranjeet Pandey (optional)">
+                        <p class="text-[11px] text-slate-400 mt-1">Displayed on article page; leave blank to use selected account.</p>
                     </div>
                 </div>
             </div>

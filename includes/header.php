@@ -23,7 +23,7 @@ if (!isset($pageTitle)) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8'); ?> | <?= htmlspecialchars($siteSettings['site_name'] ?? 'News4Nepal', ENT_QUOTES, 'UTF-8') ?></title>
     <link rel="icon" type="image/png" href="assets/images/logo.png?v=2">
-    <link rel="stylesheet" href="assets/css/style.css?v=3">
+    <link rel="stylesheet" href="assets/css/style.css?v=5">
     <?php SettingsStore::renderThemeHead(); ?>
 </head>
 <body>

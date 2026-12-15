@@ -119,7 +119,7 @@ if ($ogArticle) {
 <?php endif; ?>
 
     <link rel="stylesheet"
-          href="assets/css/style.css?v=3">
+          href="assets/css/style.css?v=5">
     <?php SettingsStore::renderThemeHead(); ?>
 
 </head>
@@ -457,16 +457,19 @@ if ($ogArticle) {
         <div class="article-author">
 
             <div class="author-avatar" id="authorAvatar">
-                N
+                <img src="assets/images/logo.png?v=2" alt="News4Nepal">
             </div>
 
-            <div>
+            <div class="article-author-details">
 
-                <strong id="articleAuthor">
-                    News4Nepal
-                </strong>
+                <div class="article-author-byline">
+                    <span class="author-label">Author:</span>
+                    <strong id="articleAuthor">
+                        Ranjeet Pandey
+                    </strong>
+                </div>
 
-                <span id="articleDate">
+                <span id="articleDate" class="article-publish-date">
                     Loading...
                 </span>
 
@@ -603,15 +606,27 @@ if ($ogArticle) {
 
         <!-- CONTENT -->
 
-        <article
-    class="article-content"
-    id="articleContent">
+        <div class="article-body-column">
+            <article
+                class="article-content"
+                id="articleContent">
 
-    <p>
-        Loading article...
-    </p>
+                <p>
+                    Loading article...
+                </p>
 
-</article>
+            </article>
+
+            <div class="article-end-author" id="articleEndAuthor">
+                <div class="author-avatar article-end-author-avatar">
+                    <img src="assets/images/logo.png?v=2" alt="News4Nepal">
+                </div>
+                <div class="article-end-author-info">
+                    <span class="article-end-author-label">Author</span>
+                    <strong id="articleEndAuthorName">Ranjeet Pandey</strong>
+                </div>
+            </div>
+        </div>
     </div>
 
 
@@ -1026,14 +1041,15 @@ document.addEventListener("DOMContentLoaded", async function () {
             article.excerpt || "";
 
 
+        const resolvedAuthor = resolveAuthorName(article);
+
         document.getElementById("articleAuthor").textContent =
-            article.author_name || "News4Nepal Desk";
+            resolvedAuthor;
 
-
-        document.getElementById("authorAvatar").textContent =
-            getInitial(
-                article.author_name || "News4Nepal"
-            );
+        const endAuthorNameEl = document.getElementById("articleEndAuthorName");
+        if (endAuthorNameEl) {
+            endAuthorNameEl.textContent = resolvedAuthor;
+        }
 
 
         document.getElementById("articleDate").textContent =
@@ -1453,18 +1469,13 @@ document.addEventListener("DOMContentLoaded", async function () {
     |--------------------------------------------------------------------------
     */
 
-    function getInitial(name) {
-
-        if (!name) {
-            return "N";
+    function resolveAuthorName(article) {
+        const rawAuthor = (article && article.author_name ? String(article.author_name) : "").trim();
+        if (!rawAuthor || rawAuthor === "News4Nepal Admin" || rawAuthor === "News4Nepal Desk") {
+            return "Ranjeet Pandey";
         }
-
-        return name
-            .trim()
-            .charAt(0)
-            .toUpperCase();
+        return rawAuthor;
     }
-
 
     function formatDate(dateString) {
 
@@ -1475,7 +1486,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         if (window.NepaliDate) {
             const bs = window.NepaliDate.format(dateString);
             if (bs) {
-                return "प्रकाशित मिति: " + bs;
+                return bs;
             }
         }
 
@@ -1651,7 +1662,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 "dateModified": article.updated_at || article.published_at,
                 "author": [{
                     "@type": "Person",
-                    "name": article.author_name || "News4Nepal Desk"
+                    "name": resolveAuthorName(article)
                 }],
                 "publisher": {
                     "@type": "Organization",

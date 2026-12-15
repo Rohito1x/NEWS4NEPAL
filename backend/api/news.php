@@ -11,6 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../include/content_store.php';
+require_once __DIR__ . '/../include/author_helper.php';
 
 $config = require __DIR__ . '/../config/app.php';
 Database::init($config['database']);
@@ -37,6 +38,7 @@ function getSettingsMap($db) {
 try {
     $db = Database::getConnection();
     $settings = getSettingsMap($db);
+    $authorSelect = AuthorHelper::selectExpr($db);
 
     switch ($action) {
         case 'hero':
@@ -48,7 +50,7 @@ try {
                 $stmt = $db->prepare("
                     SELECT n.id, n.title, n.subtitle, n.slug, n.excerpt, n.featured_image, n.published_at, n.views,
                            c.name as category_name, c.slug as category_slug,
-                           COALESCE(u.full_name, u.username) as author_name
+                           {$authorSelect}
                     FROM news n
                     LEFT JOIN categories c ON n.category_id = c.id
                     LEFT JOIN users u ON n.author_id = u.id
@@ -64,7 +66,7 @@ try {
                 $stmt = $db->query("
                     SELECT n.id, n.title, n.subtitle, n.slug, n.excerpt, n.featured_image, n.published_at, n.views,
                            c.name as category_name, c.slug as category_slug,
-                           COALESCE(u.full_name, u.username) as author_name
+                           {$authorSelect}
                     FROM news n
                     LEFT JOIN categories c ON n.category_id = c.id
                     LEFT JOIN users u ON n.author_id = u.id
@@ -80,7 +82,7 @@ try {
                 $stmt = $db->query("
                     SELECT n.id, n.title, n.subtitle, n.slug, n.excerpt, n.featured_image, n.published_at, n.views,
                            c.name as category_name, c.slug as category_slug,
-                           COALESCE(u.full_name, u.username) as author_name
+                           {$authorSelect}
                     FROM news n
                     LEFT JOIN categories c ON n.category_id = c.id
                     LEFT JOIN users u ON n.author_id = u.id
@@ -116,7 +118,7 @@ try {
 
             $sql = "SELECT n.id, n.title, n.subtitle, n.slug, n.excerpt, n.featured_image, n.published_at, n.views,
                            c.name as category_name, c.slug as category_slug,
-                           COALESCE(u.full_name, u.username) as author_name
+                           {$authorSelect}
                     FROM news n
                     LEFT JOIN categories c ON n.category_id = c.id
                     LEFT JOIN users u ON n.author_id = u.id
@@ -152,7 +154,7 @@ try {
             $category = isset($_GET['category']) ? trim($_GET['category']) : '';
             $sql = "SELECT n.id, n.title, n.subtitle, n.slug, n.excerpt, n.featured_image, n.published_at, n.views,
                            c.name as category_name, c.slug as category_slug,
-                           COALESCE(u.full_name, u.username) as author_name
+                           {$authorSelect}
                     FROM news n
                     LEFT JOIN categories c ON n.category_id = c.id
                     LEFT JOIN users u ON n.author_id = u.id
@@ -191,7 +193,7 @@ try {
 
             $stmt = $db->prepare("
                 SELECT n.*, c.name as category_name, c.slug as category_slug,
-                       COALESCE(u.full_name, u.username) as author_name
+                       {$authorSelect}
                 FROM news n
                 LEFT JOIN categories c ON n.category_id = c.id
                 LEFT JOIN users u ON n.author_id = u.id
@@ -292,7 +294,7 @@ try {
             $category = trim($_GET['category'] ?? '');
             $sql = "SELECT n.id, n.title, n.slug, n.excerpt, n.featured_image, n.published_at, n.views,
                            c.name as category_name, c.slug as category_slug,
-                           COALESCE(u.full_name, u.username) as author_name
+                           {$authorSelect}
                     FROM news n
                     LEFT JOIN categories c ON n.category_id = c.id
                     LEFT JOIN users u ON n.author_id = u.id

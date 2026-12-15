@@ -6,6 +6,7 @@ require_once __DIR__ . '/../../backend/config/database.php';
 require_once __DIR__ . '/../../backend/core/Auth.php';
 require_once __DIR__ . '/../../backend/core/Security.php';
 require_once __DIR__ . '/../../backend/core/FileUpload.php';
+require_once __DIR__ . '/../../backend/include/author_helper.php';
 
 $config = require __DIR__ . '/../../backend/config/app.php';
 $siteRoot = $config['app']['url'];
@@ -69,6 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $category_id = $_POST['category_id'] ?: null;
     $sub_category_id = $_POST['sub_category_id'] ?: null;
     $author_id = $_POST['author_id'] ?: $article['author_id'];
+    $author_name = AuthorHelper::normalizeAuthorName($_POST['author_name'] ?? '');
     $action_override = $_POST['action'] ?? '';
     $status = ($action_override === 'draft' || $action_override === 'published') ? $action_override : ($_POST['status'] ?? 'draft');
     $meta_title = trim($_POST['meta_title'] ?? '');
@@ -128,9 +130,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (empty($errors)) {
+        $hasCustomAuthorCol = AuthorHelper::ensureAuthorNameColumn($pdo);
+
         try {
             $pdo->beginTransaction();
 
+            $authorNameSetSql = $hasCustomAuthorCol ? "\n                    author_name = :author_name," : "";
             $stmt = $pdo->prepare("
                 UPDATE news SET 
                     title = :title, 
@@ -141,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     featured_image = :fi, 
                     category_id = :cat, 
                     sub_category_id = :subcat, 
-                    author_id = :author, 
+                    author_id = :author,{$authorNameSetSql}
                     status = :status, 
                     meta_title = :mt, 
                     meta_description = :md, 
@@ -159,7 +164,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 WHERE id = :id
             ");
 
-            $stmt->execute([
+            $updateParams = [
                 ':id' => $id,
                 ':title' => $title,
                 ':subtitle' => $subtitle,
@@ -183,7 +188,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':scheduled' => $scheduled_at,
                 ':published' => $published_at,
                 ':rt' => $reading_time,
-            ]);
+            ];
+            if ($hasCustomAuthorCol) {
+                $updateParams[':author_name'] = $author_name;
+            }
+            $stmt->execute($updateParams);
 
             // Update publish positions
             try {
@@ -441,6 +450,13 @@ if ($article['category_id']) {
                                 </option>
                             <?php endforeach; ?>
                         </select>
+                    </div>
+                    <div>
+                        <label class="input-label">Author Name (Byline)</label>
+                        <input name="author_name" type="text" class="input" maxlength="150"
+                               value="<?= htmlspecialchars($_POST['author_name'] ?? ($article['author_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                               placeholder="e.g. Ranjeet Pandey (optional)">
+                        <p class="text-[11px] text-slate-400 mt-1">Displayed on article page; leave blank to use selected account.</p>
                     </div>
                 </div>
             </div>

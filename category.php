@@ -1,6 +1,7 @@
 <?php
 require_once 'backend/config/database.php';
 require_once 'backend/include/content_store.php';
+require_once 'backend/include/author_helper.php';
 
 $config = require 'backend/config/app.php';
 Database::init($config['database']);
@@ -27,8 +28,9 @@ try {
         $categoryInfo = $catStmt->fetch();
     }
 
+    $authorSelect = AuthorHelper::selectExpr($db);
     $countSql = "SELECT COUNT(*) FROM news n WHERE n.status = 'published'";
-    $sql = "SELECT n.*, c.name as category_name, c.slug as category_slug, COALESCE(u.full_name, u.username) as author_name
+    $sql = "SELECT n.*, c.name as category_name, c.slug as category_slug, {$authorSelect}
             FROM news n
             LEFT JOIN categories c ON n.category_id = c.id
             LEFT JOIN users u ON n.author_id = u.id
