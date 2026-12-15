@@ -119,7 +119,7 @@ if ($ogArticle) {
 <?php endif; ?>
 
     <link rel="stylesheet"
-          href="assets/css/style.css?v=5">
+          href="assets/css/style.css?v=6">
     <?php SettingsStore::renderThemeHead(); ?>
 
 </head>
@@ -462,12 +462,9 @@ if ($ogArticle) {
 
             <div class="article-author-details">
 
-                <div class="article-author-byline">
-                    <span class="author-label">Author:</span>
-                    <strong id="articleAuthor">
-                        Ranjeet Pandey
-                    </strong>
-                </div>
+                <strong id="articleAuthor">
+                    News4Nepal
+                </strong>
 
                 <span id="articleDate" class="article-publish-date">
                     Loading...
@@ -619,7 +616,7 @@ if ($ogArticle) {
 
             <div class="article-end-author" id="articleEndAuthor">
                 <div class="author-avatar article-end-author-avatar">
-                    <img src="assets/images/logo.png?v=2" alt="News4Nepal">
+                    <img id="articleEndAuthorImg" src="assets/images/ranjeet-pandey.jpg?v=1" alt="Ranjeet Pandey" onerror="this.src='assets/images/logo.png?v=2';">
                 </div>
                 <div class="article-end-author-info">
                     <span class="article-end-author-label">Author</span>
@@ -1044,11 +1041,23 @@ document.addEventListener("DOMContentLoaded", async function () {
         const resolvedAuthor = resolveAuthorName(article);
 
         document.getElementById("articleAuthor").textContent =
-            resolvedAuthor;
+            "News4Nepal";
 
         const endAuthorNameEl = document.getElementById("articleEndAuthorName");
         if (endAuthorNameEl) {
             endAuthorNameEl.textContent = resolvedAuthor;
+        }
+        const endAuthorImgEl = document.getElementById("articleEndAuthorImg");
+        if (endAuthorImgEl) {
+            if (resolvedAuthor === "Ranjeet Pandey") {
+                endAuthorImgEl.src = "assets/images/ranjeet-pandey.jpg?v=1";
+                endAuthorImgEl.alt = "Ranjeet Pandey";
+                endAuthorImgEl.classList.remove("is-logo-mode");
+            } else {
+                endAuthorImgEl.src = "assets/images/logo.png?v=2";
+                endAuthorImgEl.alt = resolvedAuthor;
+                endAuthorImgEl.classList.add("is-logo-mode");
+            }
         }
 
 

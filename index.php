@@ -77,7 +77,7 @@ function render_ad($ads, $position) {
     <title>News4Nepal</title>
 
     <link rel="icon" type="image/png" href="assets/images/logo.png?v=2">
-    <link rel="stylesheet" href="assets/css/style.css?v=5">
+    <link rel="stylesheet" href="assets/css/style.css?v=6">
     <?php SettingsStore::renderThemeHead(); ?>
 </head>
 

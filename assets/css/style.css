@@ -3485,6 +3485,30 @@ html {
     border-bottom-color: #334155;
 }
 
+.article-end-author-avatar {
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid #cbd5e1;
+    background: #f1f5f9;
+}
+
+[data-mode="dark"] .article-end-author-avatar {
+    border-color: #475569;
+    background: #1e293b;
+}
+
+.article-end-author-avatar img {
+    object-fit: cover;
+    object-position: center top;
+}
+
+.article-end-author-avatar img.is-logo-mode {
+    object-fit: contain;
+    padding: 4px;
+}
+
 .article-end-author-info {
     display: flex;
     flex-direction: column;
@@ -4196,6 +4220,11 @@ html {
         margin-top: 24px;
         padding: 12px 14px;
         gap: 10px;
+    }
+
+    .article-end-author-avatar {
+        width: 44px;
+        height: 44px;
     }
 
     #articleEndAuthorName {
