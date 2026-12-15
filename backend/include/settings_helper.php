@@ -18,6 +18,9 @@ class SettingsStore
             'accent_color' => '#e8231a',
             'site_name' => 'News4Nepal',
             'site_tagline' => 'Independent journalism with bold storytelling.',
+            'site_email' => 'ranjeetpandeydigital@gmail.com',
+            'site_phone' => '+977-1-4400000',
+            'site_address' => 'Birgunj-06, Parsa, Nepal',
             'site_language' => 'en',
             'enable_breaking_news' => '1',
             'enable_live_badge' => '1',
@@ -74,6 +77,29 @@ class SettingsStore
     {
         $all = self::getAll();
         return $all[$key] ?? $default;
+    }
+
+    /**
+     * Normalized live website contact details (email, phone, address).
+     *
+     * @return array{email: string, phone: string, address: string}
+     */
+    public static function contactInfo(): array
+    {
+        $all = self::getAll();
+        $email = trim((string)($all['site_email'] ?? ''));
+        $phone = trim((string)($all['site_phone'] ?? ''));
+        $address = trim((string)($all['site_address'] ?? ''));
+
+        if ($email === '') {
+            $email = trim((string)($all['mail_from_address'] ?? 'ranjeetpandeydigital@gmail.com'));
+        }
+
+        return [
+            'email' => $email,
+            'phone' => $phone,
+            'address' => $address,
+        ];
     }
 
     /**

@@ -4,6 +4,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 require_once __DIR__ . '/includes/language.php';
 require_once __DIR__ . '/backend/include/nepali_date.php';
+require_once __DIR__ . '/backend/include/company_info.php';
 
 $currentLanguage = Language::get();
 require_once __DIR__ . '/backend/include/settings_helper.php';
@@ -77,7 +78,7 @@ function render_ad($ads, $position) {
     <title>News4Nepal</title>
 
     <link rel="icon" type="image/png" href="assets/images/logo.png?v=2">
-    <link rel="stylesheet" href="assets/css/style.css?v=6">
+    <link rel="stylesheet" href="assets/css/style.css?v=8">
     <?php SettingsStore::renderThemeHead(); ?>
 </head>
 
@@ -1019,6 +1020,7 @@ function render_ad($ads, $position) {
                 <span class="live-dot-pulse"></span>
                 <strong>NEWS4NEPAL VERIFIED DESK</strong> &bull; 24/7 LIVE
             </div>
+            <?= CompanyInfo::renderFooterContact(SettingsStore::contactInfo()) ?>
         </div>
 
         <!-- QUICK LINKS -->
@@ -1079,8 +1081,8 @@ function render_ad($ads, $position) {
     <!-- FOOTER BOTTOM -->
     <div class="footer-bottom">
         <div class="footer-copyright">
-            <span>© 2026 <strong>News4Nepal</strong> &bull; Explain Media PVT LTD. All rights reserved.</span>
-            <span class="footer-subtext">Crafted with precision for high-speed journalism.</span>
+            <span>© 2026 <strong><?= htmlspecialchars(CompanyInfo::BRAND_NAME, ENT_QUOTES, 'UTF-8') ?></strong> &bull; <?= htmlspecialchars(CompanyInfo::NAME, ENT_QUOTES, 'UTF-8') ?>. All rights reserved.</span>
+            <span class="footer-subtext footer-reg-line"><?= htmlspecialchars(CompanyInfo::footerMetaLine(), ENT_QUOTES, 'UTF-8') ?></span>
         </div>
         <div class="footer-legal-links">
             <a href="about.php">Editorial Standards</a>

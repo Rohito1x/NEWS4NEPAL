@@ -1,8 +1,11 @@
 <?php
 $pageTitle = 'About Us & Editorial Standards';
-$pageDescription = 'Learn about News4Nepal, our independent journalistic mission, editorial ethics, and newsroom standards.';
+$pageDescription = 'Learn about News4Nepal, operated by Explain Media Pvt. Ltd., our independent journalistic mission, and company registration details.';
 
+require_once __DIR__ . '/backend/include/company_info.php';
+require_once __DIR__ . '/backend/include/settings_helper.php';
 include_once __DIR__ . '/includes/header.php';
+$liveContact = SettingsStore::contactInfo();
 ?>
 
 <div class="careers-page-wrap">
@@ -11,7 +14,7 @@ include_once __DIR__ . '/includes/header.php';
             <span class="careers-pill-badge">NEWSROOM MANIFESTO</span>
             <h1 class="careers-title">Uncompromising Truth. Fearless Public Journalism.</h1>
             <p class="careers-subtitle">
-                News4Nepal (part of the SwatantraPost Network) was established on a single foundational principle: that an informed public is the cornerstone of democracy, justice, and human progress.
+                News4Nepal (operated by <?= htmlspecialchars(CompanyInfo::NAME, ENT_QUOTES, 'UTF-8') ?>) was established on a single foundational principle: that an informed public is the cornerstone of democracy, justice, and human progress.
             </p>
         </div>
     </section>
@@ -40,7 +43,7 @@ include_once __DIR__ . '/includes/header.php';
         <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:40px; margin-bottom:40px; line-height:1.8; color:#334155;">
             <h2 style="font-size:24px; font-weight:800; color:#0f172a; margin-bottom:16px;">Our Story & Standards</h2>
             <p style="margin-bottom:16px;">
-                Founded in Kathmandu, News4Nepal has grown into one of the country's most trusted digital news channels. In an era saturated with partisan spin, clickbait rumors, and algorithm-driven misinformation, our newsroom is committed to slow, rigorous, verified investigative journalism.
+                Operated by <?= htmlspecialchars(CompanyInfo::NAME, ENT_QUOTES, 'UTF-8') ?> from <?= htmlspecialchars(CompanyInfo::ADDRESS_SHORT, ENT_QUOTES, 'UTF-8') ?>, News4Nepal has grown into a trusted digital news channel. In an era saturated with partisan spin, clickbait rumors, and algorithm-driven misinformation, our newsroom is committed to slow, rigorous, verified investigative journalism.
             </p>
             <p style="margin-bottom:16px;">
                 Our coverage spans national governance, constitutional law, environmental resilience across the Himalayas, economic trends, grassroots public interest exposés, and high-tech transformation in South Asia.
@@ -56,6 +59,34 @@ include_once __DIR__ . '/includes/header.php';
             <div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:30px; border-top:1px solid #e2e8f0; padding-top:24px;">
                 <a href="careers.php" class="btn-primary-glow">Join Our Newsroom →</a>
                 <a href="contact.php" class="btn-ghost" style="padding:12px 20px; font-weight:700; text-decoration:none; color:#0f172a; border:1px solid #cbd5e1; border-radius:8px;">Contact Editorial Desk</a>
+            </div>
+        </div>
+
+        <!-- COMPANY REGISTRATION & LEGAL DETAILS -->
+        <div class="company-reg-card" id="company-details">
+            <span class="section-label">LEGAL &amp; REGISTRATION</span>
+            <h2>Company &amp; Tax Registration Details</h2>
+            <p class="company-reg-intro">
+                Official corporate incorporation and Inland Revenue registration information for <?= htmlspecialchars(CompanyInfo::BRAND_NAME, ENT_QUOTES, 'UTF-8') ?>.
+            </p>
+            <div class="company-reg-grid">
+                <?php
+                $aboutRows = CompanyInfo::registrationRows();
+                if ($liveContact['address'] !== '') {
+                    $aboutRows[] = ['label' => 'Newsroom Office Address', 'value' => $liveContact['address']];
+                }
+                if ($liveContact['phone'] !== '') {
+                    $aboutRows[] = ['label' => 'Contact Phone', 'value' => $liveContact['phone']];
+                }
+                if ($liveContact['email'] !== '') {
+                    $aboutRows[] = ['label' => 'Contact Email', 'value' => $liveContact['email']];
+                }
+                foreach ($aboutRows as $row): ?>
+                    <div class="company-reg-item">
+                        <span class="company-reg-label"><?= htmlspecialchars($row['label'], ENT_QUOTES, 'UTF-8') ?></span>
+                        <span class="company-reg-value"><?= htmlspecialchars($row['value'], ENT_QUOTES, 'UTF-8') ?></span>
+                    </div>
+                <?php endforeach; ?>
             </div>
         </div>
     </div>

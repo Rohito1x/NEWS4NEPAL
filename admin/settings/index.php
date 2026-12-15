@@ -109,8 +109,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     foreach ($_POST as $key => $value) {
         if (str_starts_with($key, 'setting_')) {
             $k = substr($key, 8);
+            $val = is_string($value) ? trim($value) : $value;
             $stmt = $pdo->prepare("INSERT INTO settings (`key`, `value`) VALUES (:k, :v) ON DUPLICATE KEY UPDATE `value` = :v2");
-            $stmt->execute([':k' => $k, ':v' => $value, ':v2' => $value]);
+            $stmt->execute([':k' => $k, ':v' => $val, ':v2' => $val]);
         }
     }
 

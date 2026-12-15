@@ -4,6 +4,7 @@ $pageDescription = 'Contact News4Nepal editorial desk, send confidential news ti
 
 require_once __DIR__ . '/backend/config/database.php';
 require_once __DIR__ . '/backend/include/settings_helper.php';
+require_once __DIR__ . '/backend/include/company_info.php';
 require_once __DIR__ . '/backend/core/Mailer.php';
 $config = require __DIR__ . '/backend/config/app.php';
 Database::init($config['database']);
@@ -30,7 +31,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             // Retrieve desk email from DB settings
             $settings = SettingsStore::getAll();
-            $deskEmail = $settings['site_email'] ?? ($settings['mail_from_address'] ?? 'ranjeetpandeydigital@gmail.com');
+            $liveContact = SettingsStore::contactInfo();
+            $deskEmail = $liveContact['email'] ?: ($settings['mail_from_address'] ?? 'ranjeetpandeydigital@gmail.com');
             $siteName = $settings['site_name'] ?? 'News4Nepal';
 
             // Compose Newsroom desk notification
@@ -158,25 +160,51 @@ include_once __DIR__ . '/includes/header.php';
             </div>
 
             <!-- NEWSROOM INFO CARDS -->
+            <?php $liveContact = SettingsStore::contactInfo(); ?>
             <div style="display:flex; flex-direction:column; gap:20px;">
                 <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:26px;">
                     <span style="font-size:24px; display:block; margin-bottom:8px;">📍</span>
-                    <h3 style="font-size:17px; font-weight:800; margin-bottom:6px;">Headquarters</h3>
+                    <h3 style="font-size:17px; font-weight:800; margin-bottom:6px;">Office Address</h3>
                     <p style="color:#64748b; font-size:14px; line-height:1.6;">
-                        News4Nepal Digital Newsroom<br>
-                        Kathmandu, Bagmati Province, Nepal
+                        <strong><?= htmlspecialchars(CompanyInfo::NAME, ENT_QUOTES, 'UTF-8') ?></strong> (<?= htmlspecialchars(CompanyInfo::BRAND_NAME, ENT_QUOTES, 'UTF-8') ?>)<br>
+                        <?= htmlspecialchars($liveContact['address'] !== '' ? $liveContact['address'] : CompanyInfo::ADDRESS, ENT_QUOTES, 'UTF-8') ?>
                     </p>
                 </div>
 
                 <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:26px;">
-                    <span style="font-size:24px; display:block; margin-bottom:8px;">🔒</span>
-                    <h3 style="font-size:17px; font-weight:800; margin-bottom:6px;">Confidential Tips & Leaks</h3>
-                    <p style="color:#64748b; font-size:14px; line-height:1.6; margin-bottom:10px;">
-                        Whistleblowers can reach our investigative team through encrypted channels.
+                    <span style="font-size:24px; display:block; margin-bottom:8px;">📞</span>
+                    <h3 style="font-size:17px; font-weight:800; margin-bottom:8px;">Direct Contact &amp; Tips</h3>
+                    <?php if ($liveContact['phone'] !== ''): ?>
+                        <?php $telHref = preg_replace('/[^0-9+]/', '', $liveContact['phone']); ?>
+                        <div style="margin-bottom:8px; font-size:14px; color:#334155;">
+                            <strong>Phone:</strong>
+                            <a href="tel:<?= htmlspecialchars($telHref ?: $liveContact['phone'], ENT_QUOTES, 'UTF-8') ?>" style="color:#0f172a; font-weight:700; text-decoration:none;">
+                                <?= htmlspecialchars($liveContact['phone'], ENT_QUOTES, 'UTF-8') ?>
+                            </a>
+                        </div>
+                    <?php endif; ?>
+                    <?php if ($liveContact['email'] !== ''): ?>
+                        <div style="margin-bottom:10px; font-size:13px; color:#334155;">
+                            <strong>Email:</strong>
+                            <a href="mailto:<?= htmlspecialchars($liveContact['email'], ENT_QUOTES, 'UTF-8') ?>" style="color:#e8231a; font-weight:700; text-decoration:none;">
+                                <?= htmlspecialchars($liveContact['email'], ENT_QUOTES, 'UTF-8') ?> ↗
+                            </a>
+                        </div>
+                    <?php endif; ?>
+                    <p style="color:#64748b; font-size:13px; line-height:1.6; margin:0;">
+                        Send editorial inquiries, corrections, or confidential tips directly to our newsroom desk.
                     </p>
-                    <a href="mailto:ranjeetpandeydigital@gmail.com" style="color:#e8231a; font-weight:700; text-decoration:none; font-size:13px;">
-                        ranjeetpandeydigital@gmail.com ↗
-                    </a>
+                </div>
+
+                <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:26px;">
+                    <span style="font-size:24px; display:block; margin-bottom:8px;">🏢</span>
+                    <h3 style="font-size:17px; font-weight:800; margin-bottom:8px;">Company &amp; PAN Registration</h3>
+                    <p style="color:#64748b; font-size:13px; line-height:1.75; margin:0;">
+                        <strong>Reg. No.:</strong> <?= htmlspecialchars(CompanyInfo::REG_NUMBER, ENT_QUOTES, 'UTF-8') ?><br>
+                        <strong>PAN No.:</strong> <?= htmlspecialchars(CompanyInfo::PAN_NUMBER, ENT_QUOTES, 'UTF-8') ?><br>
+                        <strong>Registered:</strong> <?= htmlspecialchars(CompanyInfo::REG_DATE_BS . ' (' . CompanyInfo::REG_DATE_AD . ')', ENT_QUOTES, 'UTF-8') ?><br>
+                        <strong>Reg. Office:</strong> <?= htmlspecialchars(CompanyInfo::ADDRESS, ENT_QUOTES, 'UTF-8') ?>
+                    </p>
                 </div>
 
                 <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:26px;">
