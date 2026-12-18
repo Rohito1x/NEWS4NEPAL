@@ -24,6 +24,8 @@ class SettingsStore
             'site_language' => 'en',
             'enable_breaking_news' => '1',
             'enable_live_badge' => '1',
+            'brevo_email_otp_enabled' => '1',
+            'brevo_passwordless_otp_enabled' => '1',
             'site_logo_url' => 'assets/images/logo.png',
             'site_favicon_url' => 'assets/images/logo.png',
         ];

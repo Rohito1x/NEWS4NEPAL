@@ -60,6 +60,8 @@ $defaultSettings = [
     ['group' => 'social', 'key' => 'social_linkedin', 'value' => ''],
 
     // Security & Anti-Spam
+    ['group' => 'security', 'key' => 'brevo_email_otp_enabled', 'value' => '1'],
+    ['group' => 'security', 'key' => 'brevo_passwordless_otp_enabled', 'value' => '1'],
     ['group' => 'security', 'key' => 'recaptcha_site_key', 'value' => ''],
     ['group' => 'security', 'key' => 'recaptcha_secret_key', 'value' => ''],
     ['group' => 'security', 'key' => 'enable_2fa', 'value' => '0'],
@@ -601,27 +603,55 @@ $tabs = [
 
     <!-- TAB 6: SECURITY -->
     <?php if ($activeTab === 'security'): ?>
-    <div class="card">
-        <h3 class="card-title">
-            <svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-            Security & Access Protection
-        </h3>
-        <div class="grid gap-5 sm:grid-cols-2 mt-4">
-            <div>
-                <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Google reCAPTCHA Site Key</label>
-                <input name="setting_recaptcha_site_key" value="<?= htmlspecialchars($settings['security']['recaptcha_site_key'] ?? '') ?>" class="input">
+    <div class="space-y-6">
+        <div class="card">
+            <h3 class="card-title">
+                <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                Brevo Email OTP Authentication
+            </h3>
+            <p class="text-xs text-slate-400 mt-1 mb-4">
+                Require 6-digit verification codes delivered through your <a href="?tab=mail" class="text-sky-400 underline">Brevo SMTP relay</a> (<code class="text-slate-300"><?= htmlspecialchars($settings['mail']['mail_from_address'] ?? 'ranjeetpandeydigital@gmail.com', ENT_QUOTES, 'UTF-8') ?></code>).
+            </p>
+            <div class="grid gap-5 sm:grid-cols-2">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Admin Login 2-Step Email OTP</label>
+                    <select name="setting_brevo_email_otp_enabled" class="select">
+                        <option value="1" <?= ($settings['security']['brevo_email_otp_enabled'] ?? '1') === '1' ? 'selected' : '' ?>>Enabled (Require Password + 6-digit Brevo OTP)</option>
+                        <option value="0" <?= ($settings['security']['brevo_email_otp_enabled'] ?? '1') === '0' ? 'selected' : '' ?>>Disabled (Password only)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Passwordless Email OTP Sign-In Tab</label>
+                    <select name="setting_brevo_passwordless_otp_enabled" class="select">
+                        <option value="1" <?= ($settings['security']['brevo_passwordless_otp_enabled'] ?? '1') === '1' ? 'selected' : '' ?>>Enabled (Allow Email OTP sign-in tab on login page)</option>
+                        <option value="0" <?= ($settings['security']['brevo_passwordless_otp_enabled'] ?? '1') === '0' ? 'selected' : '' ?>>Disabled (Password + OTP only)</option>
+                    </select>
+                </div>
             </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Google reCAPTCHA Secret Key</label>
-                <input name="setting_recaptcha_secret_key" type="password" value="<?= htmlspecialchars($settings['security']['recaptcha_secret_key'] ?? '') ?>" class="input">
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Max Failed Login Attempts</label>
-                <input name="setting_max_login_attempts" type="number" value="<?= htmlspecialchars($settings['security']['max_login_attempts'] ?? '5') ?>" class="input">
-            </div>
-            <div>
-                <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Lockout Duration (Minutes)</label>
-                <input name="setting_lockout_duration_mins" type="number" value="<?= htmlspecialchars($settings['security']['lockout_duration_mins'] ?? '15') ?>" class="input">
+        </div>
+
+        <div class="card">
+            <h3 class="card-title">
+                <svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                Security & Access Protection
+            </h3>
+            <div class="grid gap-5 sm:grid-cols-2 mt-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Google reCAPTCHA Site Key</label>
+                    <input name="setting_recaptcha_site_key" value="<?= htmlspecialchars($settings['security']['recaptcha_site_key'] ?? '') ?>" class="input">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Google reCAPTCHA Secret Key</label>
+                    <input name="setting_recaptcha_secret_key" type="password" value="<?= htmlspecialchars($settings['security']['recaptcha_secret_key'] ?? '') ?>" class="input">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Max Failed Login Attempts</label>
+                    <input name="setting_max_login_attempts" type="number" value="<?= htmlspecialchars($settings['security']['max_login_attempts'] ?? '5') ?>" class="input">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Lockout Duration (Minutes)</label>
+                    <input name="setting_lockout_duration_mins" type="number" value="<?= htmlspecialchars($settings['security']['lockout_duration_mins'] ?? '15') ?>" class="input">
+                </div>
             </div>
         </div>
     </div>

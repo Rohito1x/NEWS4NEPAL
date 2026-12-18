@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../backend/config/database.php';
 require_once __DIR__ . '/../backend/core/Auth.php';
 require_once __DIR__ . '/../backend/core/Security.php';
+require_once __DIR__ . '/../backend/include/otp_helper.php';
 
 $config = require __DIR__ . '/../backend/config/app.php';
 Database::init($config['database']);
@@ -29,27 +30,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($step === 'otp') {
         $otp = trim($_POST['otp'] ?? '');
-        $otpHash = hash('sha256', $otp);
 
         try {
             $pdo = Database::getConnection();
-            $stmt = $pdo->prepare("
-                SELECT id FROM otp_tokens
-                WHERE user_id = :uid AND purpose = 'password_reset'
-                AND token = :token AND is_used = 0 AND expires_at > NOW()
-                ORDER BY created_at DESC LIMIT 1
-            ");
-            $stmt->execute([':uid' => $userId, ':token' => $otpHash]);
-            $token = $stmt->fetch();
+            $check = OtpService::verify($pdo, (string)$userId, 'password_reset', $otp);
 
-            if ($token) {
-                $stmt = $pdo->prepare("UPDATE otp_tokens SET is_used = 1 WHERE id = :id");
-                $stmt->execute([':id' => $token['id']]);
+            if ($check['success']) {
                 $_SESSION['reset_verified'] = true;
                 $step = 'password';
                 $success = 'Code verified. Enter your new password.';
             } else {
-                $error = 'Invalid or expired code.';
+                $error = htmlspecialchars($check['message'] ?? 'Invalid or expired code.', ENT_QUOTES, 'UTF-8');
             }
         } catch (\Exception $e) {
             error_log('Reset error: ' . $e->getMessage());
@@ -82,7 +73,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reset Password | SwatantraPost</title>
+    <title>Reset Password | News4Nepal CMS</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png?v=2">
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="h-full bg-slate-950 text-slate-100">

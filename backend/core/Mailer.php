@@ -7,6 +7,9 @@ class Mailer {
 
     public static function init(array $config = []): void {
         self::$config = $config;
+        if (!class_exists('SettingsStore') && file_exists(__DIR__ . '/../include/settings_helper.php')) {
+            require_once __DIR__ . '/../include/settings_helper.php';
+        }
         if (class_exists('SettingsStore')) {
             $settings = SettingsStore::getAll();
             if (!empty($settings['mail_host'])) {
@@ -33,6 +36,9 @@ class Mailer {
         }
 
         // Try SettingsStore first (DB settings cache)
+        if (!class_exists('SettingsStore') && file_exists(__DIR__ . '/../include/settings_helper.php')) {
+            require_once __DIR__ . '/../include/settings_helper.php';
+        }
         if (class_exists('SettingsStore')) {
             $settings = SettingsStore::getAll();
             if (!empty($settings['mail_host'])) {
@@ -186,7 +192,15 @@ class Mailer {
     public static function sendOTP(string $to, string $otp, string $purpose = 'verification'): bool {
         $cfg = self::getConfig();
         $siteName = $cfg['from_name'] ?? 'News4Nepal';
-        $subject = 'Your ' . $siteName . ' ' . ucfirst(str_replace('_', ' ', $purpose)) . ' Code';
+        $purposeLabels = [
+            'two_factor'         => 'Login Verification',
+            'login'              => 'One-Time Sign-In',
+            'password_reset'     => 'Password Reset',
+            'email_verification' => 'Email Verification',
+        ];
+        $label = $purposeLabels[$purpose] ?? ucfirst(str_replace('_', ' ', $purpose));
+        $subject = 'Your ' . $siteName . ' ' . $label . ' Code';
+        $safeOtp = htmlspecialchars($otp, ENT_QUOTES, 'UTF-8');
         $body = "
         <div style='font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 32px; background: #0f172a; border-radius: 16px; color: #f1f5f9;'>
             <div style='text-align: center; margin-bottom: 24px;'>
@@ -194,10 +208,10 @@ class Mailer {
                 <p style='color: #94a3b8; font-size: 13px;'>Independent journalism with bold storytelling.</p>
             </div>
             <div style='background: #1e293b; border-radius: 12px; padding: 32px; text-align: center; border: 1px solid #334155;'>
-                <h2 style='font-size: 18px; color: #ffffff; margin-bottom: 8px;'>Your " . ucfirst(str_replace('_', ' ', $purpose)) . " Code</h2>
-                <p style='color: #94a3b8; font-size: 14px; margin-bottom: 24px;'>Enter this code to complete your verification. It expires in 10 minutes.</p>
+                <h2 style='font-size: 18px; color: #ffffff; margin-bottom: 8px;'>Your {$label} Code</h2>
+                <p style='color: #94a3b8; font-size: 14px; margin-bottom: 24px;'>Enter this 6-digit code to verify your sign-in. It expires in 10 minutes.</p>
                 <div style='background: #0f172a; border: 1px solid #475569; border-radius: 12px; padding: 16px; margin-bottom: 24px;'>
-                    <span style='font-size: 36px; font-weight: 800; letter-spacing: 8px; color: #38bdf8; font-family: monospace;'>{$otp}</span>
+                    <span style='font-size: 36px; font-weight: 800; letter-spacing: 8px; color: #38bdf8; font-family: monospace;'>{$safeOtp}</span>
                 </div>
                 <p style='color: #64748b; font-size: 12px;'>If you did not request this code, you can safely ignore this email.</p>
             </div>

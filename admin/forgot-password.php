@@ -3,6 +3,7 @@ require_once __DIR__ . '/../backend/config/database.php';
 require_once __DIR__ . '/../backend/core/Auth.php';
 require_once __DIR__ . '/../backend/core/Security.php';
 require_once __DIR__ . '/../backend/core/Mailer.php';
+require_once __DIR__ . '/../backend/include/otp_helper.php';
 
 $config = require __DIR__ . '/../backend/config/app.php';
 Database::init($config['database']);
@@ -28,48 +29,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         try {
             $pdo = Database::getConnection();
-            $stmt = $pdo->prepare("SELECT id, full_name, username FROM users WHERE email = :email AND is_active = 1 LIMIT 1");
+            $stmt = $pdo->prepare("SELECT id, email, full_name, username FROM users WHERE email = :email AND is_active = 1 LIMIT 1");
             $stmt->execute([':email' => $email]);
             $user = $stmt->fetch();
 
             if ($user) {
-                $stmt = $pdo->prepare("
-                    SELECT COUNT(*) as cnt FROM otp_tokens
-                    WHERE user_id = :uid AND purpose = 'password_reset'
-                    AND is_used = 0 AND expires_at > NOW()
-                    AND created_at > DATE_SUB(NOW(), INTERVAL :cooldown SECOND)
-                ");
-                $stmt->execute([':uid' => $user['id'], ':cooldown' => $cooldown]);
-                $recent = $stmt->fetch();
-
-                if ($recent['cnt'] > 0) {
-                    $error = 'Please wait before requesting another code.';
+                $otpRes = OtpService::issueAndSend($pdo, $user, 'password_reset', 10, $cooldown);
+                if ($otpRes['success']) {
+                    $_SESSION['reset_email'] = $email;
+                    $_SESSION['reset_user_id'] = $user['id'];
+                    $success = 'A 6-digit reset code has been sent via Brevo to your email.';
+                    header('refresh:2;url=reset-password.php');
                 } else {
-                    $otp = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-                    $token = hash('sha256', $otp);
-
-                    $stmt = $pdo->prepare("
-                        INSERT INTO otp_tokens (user_id, purpose, token, expires_at, ip_address, user_agent)
-                        VALUES (:uid, 'password_reset', :token, DATE_ADD(NOW(), INTERVAL 10 MINUTE), :ip, :ua)
-                    ");
-                    $stmt->execute([
-                        ':uid' => $user['id'],
-                        ':token' => $token,
-                        ':ip' => $ip,
-                        ':ua' => $_SERVER['HTTP_USER_AGENT'] ?? null,
-                    ]);
-
-                    $sent = Mailer::sendPasswordReset($email, $otp);
-
-                    if ($sent) {
-                        $_SESSION['reset_email'] = $email;
-                        $_SESSION['reset_user_id'] = $user['id'];
-                        $success = 'A reset code has been sent to your email.';
-                        header('refresh:2;url=reset-password.php');
-                    } else {
-                        $mailerErr = Mailer::getLastError();
-                        $error = 'Failed to dispatch email: ' . ($mailerErr ?: 'SMTP delivery error. Please check your mail settings.');
-                    }
+                    $error = $otpRes['message'];
                 }
             } else {
                 $error = 'No account found with that email address.';
@@ -86,7 +58,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Forgot Password | SwatantraPost</title>
+    <title>Forgot Password | News4Nepal CMS</title>
+    <link rel="icon" type="image/png" href="../assets/images/logo.png?v=2">
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="h-full bg-slate-950 text-slate-100">
@@ -114,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <?php echo Security::csrfField(); ?>
                 <div>
                     <label class="mb-2 block text-sm font-semibold" for="email">Email address</label>
-                    <input id="email" name="email" type="email" required class="w-full rounded-2xl border border-slate-700 bg-slate-800 px-4 py-3 text-sm outline-none focus:border-sky-500" placeholder="admin@swatantrapost.com">
+                    <input id="email" name="email" type="email" required class="w-full rounded-2xl border border-slate-700 bg-slate-800 px-4 py-3 text-sm outline-none focus:border-sky-500" placeholder="admin@news4nepal.com">
                 </div>
                 <button type="submit" class="w-full rounded-2xl bg-sky-600 px-4 py-3 font-semibold transition hover:bg-sky-500">Send reset code</button>
             </form>

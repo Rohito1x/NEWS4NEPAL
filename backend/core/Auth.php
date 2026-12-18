@@ -1,6 +1,8 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../include/settings_helper.php';
+require_once __DIR__ . '/../include/otp_helper.php';
 
 class Auth {
     private static ?array $currentUser = null;
@@ -22,6 +24,14 @@ class Auth {
         }
     }
 
+    public static function isBrevoEmailOtpEnabled(): bool {
+        return SettingsStore::get('brevo_email_otp_enabled', '1') === '1';
+    }
+
+    public static function isPasswordlessOtpEnabled(): bool {
+        return SettingsStore::get('brevo_passwordless_otp_enabled', '1') === '1';
+    }
+
     public static function login(string $email, string $password): array {
         $pdo = Database::getConnection();
         $stmt = $pdo->prepare("
@@ -35,6 +45,7 @@ class Auth {
         $user = $stmt->fetch();
 
         if (!$user || !password_verify($password, $user['password'])) {
+            self::logLogin($user['id'] ?? null, 'failed', 'Invalid credentials');
             return ['success' => false, 'message' => 'Invalid credentials.'];
         }
 
@@ -42,16 +53,102 @@ class Auth {
             return ['success' => false, 'message' => 'Email not verified.', 'needs_verification' => true, 'user_id' => $user['id']];
         }
 
-        if ($user['two_factor_enabled']) {
+        if (!empty($user['two_factor_enabled']) && !empty($user['two_factor_secret'])) {
+            self::startSession();
             $_SESSION['2fa_user_id'] = $user['id'];
+            $_SESSION['2fa_method'] = 'totp';
             $_SESSION['2fa_remember'] = true;
-            return ['success' => false, 'needs_2fa' => true, 'user_id' => $user['id']];
+            return ['success' => false, 'needs_2fa' => true, 'method' => 'totp', 'user_id' => $user['id']];
+        }
+
+        if (self::isBrevoEmailOtpEnabled() || !empty($user['two_factor_enabled'])) {
+            self::startSession();
+            $otpRes = OtpService::issueAndSend($pdo, $user, 'two_factor');
+            $_SESSION['2fa_user_id'] = $user['id'];
+            $_SESSION['2fa_method'] = 'email_otp';
+            $_SESSION['2fa_purpose'] = 'two_factor';
+            $_SESSION['2fa_email_masked'] = OtpService::maskEmail($user['email']);
+            $_SESSION['2fa_remember'] = true;
+            if (!$otpRes['success'] && empty($otpRes['cooldown'])) {
+                $_SESSION['2fa_flash_error'] = $otpRes['message'];
+            } else {
+                unset($_SESSION['2fa_flash_error']);
+            }
+            self::logLogin($user['id'], '2fa_pending', 'Brevo Email OTP required');
+            return ['success' => false, 'needs_2fa' => true, 'method' => 'email_otp', 'user_id' => $user['id']];
         }
 
         self::createSession($user);
         self::logLogin($user['id'], 'success');
 
         return ['success' => true, 'user' => self::sanitizeUser($user)];
+    }
+
+    public static function startPasswordlessOtpLogin(string $email): array {
+        if (!self::isPasswordlessOtpEnabled()) {
+            return ['success' => false, 'message' => 'Passwordless Email OTP login is disabled.'];
+        }
+
+        $pdo = Database::getConnection();
+        $stmt = $pdo->prepare("
+            SELECT u.*, r.name as role_name, r.slug as role_slug
+            FROM users u
+            JOIN roles r ON u.role_id = r.id
+            WHERE u.email = :email AND u.is_active = 1
+            LIMIT 1
+        ");
+        $stmt->execute([':email' => $email]);
+        $user = $stmt->fetch();
+
+        if (!$user) {
+            self::logLogin(null, 'failed', 'Unknown email for OTP login');
+            return ['success' => false, 'message' => 'No active admin account found for that email address.'];
+        }
+
+        if (!$user['email_verified_at']) {
+            return ['success' => false, 'message' => 'Email not verified.', 'needs_verification' => true, 'user_id' => $user['id']];
+        }
+
+        $otpRes = OtpService::issueAndSend($pdo, $user, 'login');
+        if (!$otpRes['success'] && empty($otpRes['cooldown'])) {
+            return ['success' => false, 'message' => $otpRes['message']];
+        }
+
+        self::startSession();
+        $_SESSION['2fa_user_id'] = $user['id'];
+        $_SESSION['2fa_method'] = 'email_otp';
+        $_SESSION['2fa_purpose'] = 'login';
+        $_SESSION['2fa_email_masked'] = OtpService::maskEmail($user['email']);
+        $_SESSION['2fa_remember'] = true;
+        unset($_SESSION['2fa_flash_error']);
+
+        self::logLogin($user['id'], '2fa_pending', 'Passwordless Brevo Email OTP issued');
+        return ['success' => true, 'needs_2fa' => true, 'method' => 'email_otp', 'message' => $otpRes['message']];
+    }
+
+    public static function verifyEmailOTP(string $userId, string $code, string $purpose = 'two_factor'): array {
+        $pdo = Database::getConnection();
+        $user = self::fetchActiveUserById($pdo, $userId);
+        if (!$user) {
+            return ['success' => false, 'message' => 'Account not found or inactive.'];
+        }
+
+        $check = OtpService::verify($pdo, $userId, $purpose, $code);
+        if (!$check['success']) {
+            self::logLogin($userId, 'failed', 'Invalid Email OTP');
+            return ['success' => false, 'message' => $check['message'] ?? 'Invalid or expired code.'];
+        }
+
+        return self::finalizeLoginUser($user);
+    }
+
+    public static function resendEmailOTP(string $userId, string $purpose = 'two_factor'): array {
+        $pdo = Database::getConnection();
+        $user = self::fetchActiveUserById($pdo, $userId);
+        if (!$user) {
+            return ['success' => false, 'message' => 'Account not found or inactive.'];
+        }
+        return OtpService::issueAndSend($pdo, $user, $purpose);
     }
 
     public static function verify2FA(string $userId, string $code): array {
@@ -64,27 +161,43 @@ class Auth {
             return ['success' => false, 'message' => 'User not found or 2FA not enabled.'];
         }
 
-        $secret = $user['two_factor_secret'];
-        if (self::verifyTOTP($secret, $code)) {
-            $stmt = $pdo->prepare("
-                SELECT u.*, r.name as role_name, r.slug as role_slug
-                FROM users u
-                JOIN roles r ON u.role_id = r.id
-                WHERE u.id = :id
-            ");
-            $stmt->execute([':id' => $userId]);
-            $fullUser = $stmt->fetch();
-
-            self::createSession($fullUser);
-            self::logLogin($userId, 'success');
-
-            unset($_SESSION['2fa_user_id'], $_SESSION['2fa_remember']);
-
-            return ['success' => true, 'user' => self::sanitizeUser($fullUser)];
+        $secret = (string)($user['two_factor_secret'] ?? '');
+        if ($secret !== '' && self::verifyTOTP($secret, $code)) {
+            $fullUser = self::fetchActiveUserById($pdo, $userId);
+            if ($fullUser) {
+                return self::finalizeLoginUser($fullUser);
+            }
         }
 
         self::logLogin($userId, 'failed', 'Invalid 2FA code');
         return ['success' => false, 'message' => 'Invalid 2FA code.'];
+    }
+
+    private static function fetchActiveUserById(PDO $pdo, string $userId): ?array {
+        $stmt = $pdo->prepare("
+            SELECT u.*, r.name as role_name, r.slug as role_slug
+            FROM users u
+            JOIN roles r ON u.role_id = r.id
+            WHERE u.id = :id AND u.is_active = 1
+            LIMIT 1
+        ");
+        $stmt->execute([':id' => $userId]);
+        $row = $stmt->fetch();
+        return $row ?: null;
+    }
+
+    private static function finalizeLoginUser(array $fullUser): array {
+        self::createSession($fullUser);
+        self::logLogin($fullUser['id'], 'success');
+        unset(
+            $_SESSION['2fa_user_id'],
+            $_SESSION['2fa_method'],
+            $_SESSION['2fa_purpose'],
+            $_SESSION['2fa_email_masked'],
+            $_SESSION['2fa_remember'],
+            $_SESSION['2fa_flash_error']
+        );
+        return ['success' => true, 'user' => self::sanitizeUser($fullUser)];
     }
 
     public static function isLoggedIn(): bool {
@@ -325,13 +438,18 @@ class Auth {
 
         try {
             $pdo = Database::getConnection();
-            $stmt = $pdo->prepare("
-                UPDATE users SET last_login_at = NOW(), last_login_ip = :ip WHERE id = :id
-            ");
-            $stmt->execute([
-                ':ip' => $_SERVER['REMOTE_ADDR'] ?? null,
-                ':id' => $user['id'],
-            ]);
+            try {
+                $stmt = $pdo->prepare("
+                    UPDATE users SET last_login_at = NOW(), last_login_ip = :ip WHERE id = :id
+                ");
+                $stmt->execute([
+                    ':ip' => $_SERVER['REMOTE_ADDR'] ?? null,
+                    ':id' => $user['id'],
+                ]);
+            } catch (\Throwable $colErr) {
+                $stmt = $pdo->prepare("UPDATE users SET last_login_at = NOW() WHERE id = :id");
+                $stmt->execute([':id' => $user['id']]);
+            }
         } catch (\Exception $e) {
         }
     }
